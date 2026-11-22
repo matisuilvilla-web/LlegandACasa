@@ -7,9 +7,11 @@ public class PlayerController : MonoBehaviour
 {
     [SerializeField] private PlayerConfigSO _playerConfig;
     [SerializeField] private WorldSpeedController _worldSpeedController;
+    [SerializeField] private GameManager _gameManager;
     [SerializeField] private Transform _visualMesh;
 
     private PlayerControls _playerControls;
+    private float[] _activeLanes;
     private int _currentLaneIndex = 1;
     private float _jumpTimer;
     private float _baseVisualY;
@@ -36,9 +38,15 @@ public class PlayerController : MonoBehaviour
 
         if (_worldSpeedController == null)
         {
-            _worldSpeedController = GetComponent<WorldSpeedController>();
+            _worldSpeedController = FindFirstObjectByType<WorldSpeedController>();
         }
 
+        if (_gameManager == null)
+        {
+            _gameManager = FindFirstObjectByType<GameManager>();
+        }
+
+        _activeLanes = GetLanesForPhase(_gameManager != null ? _gameManager.CurrentPhase : GamePhase.UrbanCenter);
         _baseVisualY = _visualMesh.localPosition.y;
         _baseVisualScale = _visualMesh.localScale;
         _playerControls = new PlayerControls();
@@ -56,10 +64,21 @@ public class PlayerController : MonoBehaviour
         _playerControls.Player.MoveRight.performed += HandleMoveRight;
         _playerControls.Player.Jump.performed += HandleJump;
         _playerControls.Player.Shoot.performed += HandleShoot;
+
+        if (_gameManager != null)
+        {
+            _gameManager.OnPhaseChanged += HandlePhaseChanged;
+            ApplyPhaseLanes(_gameManager.CurrentPhase, notifyLaneChange: false);
+        }
     }
 
     private void OnDisable()
     {
+        if (_gameManager != null)
+        {
+            _gameManager.OnPhaseChanged -= HandlePhaseChanged;
+        }
+
         if (_playerControls == null)
         {
             return;
@@ -86,9 +105,7 @@ public class PlayerController : MonoBehaviour
 
     private void UpdateLaneMovement()
     {
-        float[] lanes = _playerConfig != null && _playerConfig.Phase1Lanes != null && _playerConfig.Phase1Lanes.Length > 0
-            ? _playerConfig.Phase1Lanes
-            : new float[] { -6f, -2f, 2f, 6f };
+        float[] lanes = GetActiveLanes();
 
         int clampedIndex = Mathf.Clamp(_currentLaneIndex, 0, lanes.Length - 1);
         float targetX = lanes[clampedIndex];
@@ -192,14 +209,79 @@ public class PlayerController : MonoBehaviour
         OnShootRequested?.Invoke();
     }
 
-    private int GetLaneCount()
+    private void HandlePhaseChanged(GamePhase newPhase)
     {
-        if (_playerConfig != null && _playerConfig.Phase1Lanes != null && _playerConfig.Phase1Lanes.Length > 0)
+        ApplyPhaseLanes(newPhase, notifyLaneChange: true);
+    }
+
+    private void ApplyPhaseLanes(GamePhase phase, bool notifyLaneChange)
+    {
+        if (phase == GamePhase.ResidentialCondos)
         {
-            return _playerConfig.Phase1Lanes.Length;
+            float[] phase2Lanes = GetLanesForPhase(GamePhase.ResidentialCondos);
+            float currentLaneX = GetCurrentTargetLaneX();
+            int nextIndex = currentLaneX < 0f ? 0 : Mathf.Min(1, phase2Lanes.Length - 1);
+
+            _activeLanes = phase2Lanes;
+            if (_currentLaneIndex != nextIndex || notifyLaneChange)
+            {
+                _currentLaneIndex = nextIndex;
+                if (notifyLaneChange)
+                {
+                    OnLaneChanged?.Invoke(_currentLaneIndex);
+                }
+            }
+        }
+        else
+        {
+            _activeLanes = GetLanesForPhase(GamePhase.UrbanCenter);
+            _currentLaneIndex = Mathf.Clamp(_currentLaneIndex, 0, _activeLanes.Length - 1);
+        }
+    }
+
+    private float GetCurrentTargetLaneX()
+    {
+        if (_activeLanes != null && _currentLaneIndex >= 0 && _currentLaneIndex < _activeLanes.Length)
+        {
+            return _activeLanes[_currentLaneIndex];
         }
 
-        return 4;
+        return transform.position.x;
+    }
+
+    private float[] GetActiveLanes()
+    {
+        if (_activeLanes != null && _activeLanes.Length > 0)
+        {
+            return _activeLanes;
+        }
+
+        return GetLanesForPhase(GamePhase.UrbanCenter);
+    }
+
+    private float[] GetLanesForPhase(GamePhase phase)
+    {
+        if (phase == GamePhase.ResidentialCondos)
+        {
+            if (_playerConfig != null && _playerConfig.Phase2Lanes != null && _playerConfig.Phase2Lanes.Length >= 2)
+            {
+                return _playerConfig.Phase2Lanes;
+            }
+
+            return new float[] { -2f, 2f };
+        }
+
+        if (_playerConfig != null && _playerConfig.Phase1Lanes != null && _playerConfig.Phase1Lanes.Length > 0)
+        {
+            return _playerConfig.Phase1Lanes;
+        }
+
+        return new float[] { -6f, -2f, 2f, 6f };
+    }
+
+    private int GetLaneCount()
+    {
+        return GetActiveLanes().Length;
     }
 
     private void OnTriggerEnter(Collider other)

@@ -17,6 +17,9 @@ MonoBehaviour:
   - -2
   - 2
   - 6
+  _phase2Lanes:
+  - -2
+  - 2
   _laneChangeSpeed: 15
   _baseWorldSpeed: 20
   _brakeDeceleration: 45

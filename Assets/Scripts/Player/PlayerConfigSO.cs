@@ -7,6 +7,11 @@ public class PlayerConfigSO : ScriptableObject
     [Header("Lane Configuration (Phase 1)")]
     // Coordenadas exactas X de los 4 carriles en Fase 1
     [SerializeField] private float[] _phase1Lanes = new float[] { -6f, -2f, 2f, 6f };
+
+    [Header("Lane Configuration (Phase 2)")]
+    // Coordenadas exactas X de los 2 carriles en Fase 2 (Condominios Residenciales)
+    [SerializeField] private float[] _phase2Lanes = new float[] { -2f, 2f };
+
     // Velocidad de interpolación lateral al cambiar de carril
     [SerializeField] private float _laneChangeSpeed = 15f;
 
@@ -31,6 +36,7 @@ public class PlayerConfigSO : ScriptableObject
     [SerializeField] private float _shootCooldown = 0.5f;
 
     public float[] Phase1Lanes => _phase1Lanes;
+    public float[] Phase2Lanes => _phase2Lanes;
     public float LaneChangeSpeed => _laneChangeSpeed;
     public float BaseWorldSpeed => _baseWorldSpeed;
     public float BrakeDeceleration => _brakeDeceleration;
