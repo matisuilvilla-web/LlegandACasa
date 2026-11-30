@@ -3,7 +3,52 @@ guid: f7658a8dd89407d4490f558955eafe3e
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: black.0
+    second: {fileID: 2100000, guid: 26656bca9fdd4c94d8dc1c24063414e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: black.1
+    second: {fileID: 2100000, guid: 122d3c9ee6e3bfa4aaf7896ad1426689, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: chrome.2
+    second: {fileID: 2100000, guid: 17edf5b7ba6f7ce49a89a53067ae8d33, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: left rear light
+    second: {fileID: 2100000, guid: f2dc4112d28bbb04194dd31f2bff7793, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lights.1
+    second: {fileID: 2100000, guid: 97b44752723ad20419db9c34c0132fdf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: lights.2
+    second: {fileID: 2100000, guid: ec1e2341f8e772b499dafbc4836b7e45, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: primary
+    second: {fileID: 2100000, guid: d2a45ee7e94829d4eb09b768f308d7f2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: right front light
+    second: {fileID: 2100000, guid: 22fec2f9bdc68074d8d3574601d2efaa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: silver.0
+    second: {fileID: 2100000, guid: 213559e3e0398b7409eb650c629c9f9b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
