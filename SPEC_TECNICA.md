@@ -18,7 +18,7 @@
 
 \- \*\*Eje de desplazamiento:\*\* El jugador permanece fijo en \*\*`Z = 0`\*\*. Todos los bloques de pista, obstáculos y recolectables se desplazan hacia \*\*`-Z`\*\* a la velocidad dictada por el controlador global (`WorldSpeed`).
 
-\- \*\*Frenado Táctico:\*\* Reduce `WorldSpeed` hasta `0` mientras se mantiene presionado el input; al soltarlo, acelera suavemente hasta la velocidad crucero.
+\- \*\*Frenado Táctico:\*\* Al presionar el input (si no está frenando ni en cooldown), reduce `WorldSpeed` al `50%` (`baseWorldSpeed * 0.5f`) durante una duración limitada (`2.5 s` configurable); al finalizar regresa suavemente a la velocidad base e inicia un cooldown de `12` segundos.
 
 \- \*\*Unidades (1 unidad = 1 metro):\*\*
 
@@ -50,7 +50,7 @@
 
 \- \*\*Cambio de carril (Izquierda/Derecha):\*\* `A` / `D` y `Flecha Izquierda` / `Flecha Derecha`.
 
-\- \*\*Frenado Táctico (Mantener):\*\* `Espacio` o `S`.
+\- \*\*Frenado Táctico (Presionar):\*\* `Espacio` o `S` (duración limitada al 50 % y cooldown de 12 segundos).
 
 \- \*\*Salto de Evasión (Presionar):\*\* `W` o `Clic Derecho`.
 

@@ -62,6 +62,7 @@ public class PlayerController : MonoBehaviour
         _playerControls.Player.Enable();
         _playerControls.Player.MoveLeft.performed += HandleMoveLeft;
         _playerControls.Player.MoveRight.performed += HandleMoveRight;
+        _playerControls.Player.Brake.performed += HandleBrake;
         _playerControls.Player.Jump.performed += HandleJump;
         _playerControls.Player.Shoot.performed += HandleShoot;
 
@@ -86,6 +87,7 @@ public class PlayerController : MonoBehaviour
 
         _playerControls.Player.MoveLeft.performed -= HandleMoveLeft;
         _playerControls.Player.MoveRight.performed -= HandleMoveRight;
+        _playerControls.Player.Brake.performed -= HandleBrake;
         _playerControls.Player.Jump.performed -= HandleJump;
         _playerControls.Player.Shoot.performed -= HandleShoot;
         _playerControls.Player.Disable();
@@ -99,7 +101,6 @@ public class PlayerController : MonoBehaviour
     private void Update()
     {
         UpdateLaneMovement();
-        UpdateBraking();
         UpdateJump();
     }
 
@@ -118,15 +119,9 @@ public class PlayerController : MonoBehaviour
         transform.position = new Vector3(nextX, currentPosition.y, 0f);
     }
 
-    private void UpdateBraking()
+    private void HandleBrake(InputAction.CallbackContext context)
     {
-        if (_worldSpeedController == null || _playerControls == null)
-        {
-            return;
-        }
-
-        bool isBraking = _playerControls.Player.Brake.IsPressed();
-        _worldSpeedController.SetBraking(isBraking);
+        _worldSpeedController?.TryActivateBrake();
     }
 
     private void UpdateJump()

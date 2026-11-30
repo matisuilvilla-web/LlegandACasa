@@ -18,10 +18,16 @@ public class PlayerConfigSO : ScriptableObject
     [Header("World Speed & Braking")]
     // Velocidad crucero base del mundo hacia -Z
     [SerializeField] private float _baseWorldSpeed = 20f;
-    // Desaceleración aplicada al mantener el freno táctico
+    // Desaceleración aplicada durante el freno táctico
     [SerializeField] private float _brakeDeceleration = 45f;
-    // Aceleración suave al soltar el freno hasta recuperar la velocidad base
+    // Aceleración suave al terminar el freno hasta recuperar la velocidad base
     [SerializeField] private float _accelerationAfterBrake = 15f;
+    // Multiplicador de velocidad aplicado durante el freno táctico (50 %)
+    [SerializeField] private float _brakeSpeedMultiplier = 0.5f;
+    // Duración del freno táctico en segundos
+    [SerializeField] private float _brakeDuration = 2.5f;
+    // Tiempo de enfriamiento tras finalizar el freno en segundos
+    [SerializeField] private float _brakeCooldown = 12f;
 
     [Header("Jump Configuration")]
     // Duración fija del salto de evasión en segundos
@@ -41,6 +47,9 @@ public class PlayerConfigSO : ScriptableObject
     public float BaseWorldSpeed => _baseWorldSpeed;
     public float BrakeDeceleration => _brakeDeceleration;
     public float AccelerationAfterBrake => _accelerationAfterBrake;
+    public float BrakeSpeedMultiplier => _brakeSpeedMultiplier;
+    public float BrakeDuration => _brakeDuration;
+    public float BrakeCooldown => _brakeCooldown;
     public float JumpDuration => _jumpDuration;
     public float JumpHeight => _jumpHeight;
     public float JumpScaleMultiplier => _jumpScaleMultiplier;

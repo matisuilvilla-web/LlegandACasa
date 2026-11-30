@@ -24,6 +24,9 @@ MonoBehaviour:
   _baseWorldSpeed: 20
   _brakeDeceleration: 45
   _accelerationAfterBrake: 15
+  _brakeSpeedMultiplier: 0.5
+  _brakeDuration: 2.5
+  _brakeCooldown: 12
   _jumpDuration: 0.6
   _jumpHeight: 2
   _jumpScaleMultiplier: 1.15
