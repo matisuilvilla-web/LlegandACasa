@@ -6,13 +6,13 @@ using UnityEngine.Serialization;
 public class ProgressionConfigSO : ScriptableObject
 {
     [Header("Score Thresholds")]
-    // Puntaje requerido para pasar a Condominios Residenciales (Fase 2)
+    // Dinero requerido (CLP) para pasar a Nivel 2 (Suburbios — En Desarrollo)
     [FormerlySerializedAs("residentialThreshold")]
-    [SerializeField] private int _residentialThreshold = 1500;
+    [SerializeField] private int _residentialThreshold = 50000;
 
-    // Puntaje requerido para alcanzar la victoria
+    // Dinero requerido (CLP) para alcanzar la victoria
     [FormerlySerializedAs("victoryThreshold")]
-    [SerializeField] private int _victoryThreshold = 3500;
+    [SerializeField] private int _victoryThreshold = 100000;
 
     [Header("Track Pooling Configuration")]
     // Largo en metros (eje Z) de cada bloque modular de pista

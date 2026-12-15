@@ -168,6 +168,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   _progressionConfig: {fileID: 11400000, guid: 9be2bf8aaad2d0b41b18f568e394ea48, type: 2}
+  _playerHealth: {fileID: 1781154737}
+  _worldSpeedController: {fileID: 4889422}
+  _playerController: {fileID: 1781154734}
 --- !u!114 &4889422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -196,19 +199,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!134 &108984473
-PhysicsMaterial:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: ' (Instance) (Instance)'
-  serializedVersion: 2
-  m_DynamicFriction: 0.6
-  m_StaticFriction: 0.6
-  m_Bounciness: 0
-  m_FrictionCombine: 0
-  m_BounceCombine: 0
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -269,7 +259,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 46
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -295,8 +285,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5, y: 0, z: 0, w: 0.8660254}
-  m_LocalPosition: {x: 0, y: 18, z: -8}
+  m_LocalRotation: {x: 0.2923717, y: 0, z: 0, w: 0.9563048}
+  m_LocalPosition: {x: 0, y: 12.5, z: -11}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -612,6 +602,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!134 &958008833
+PhysicsMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ' (Instance) (Instance) (Instance) (Instance)'
+  serializedVersion: 2
+  m_DynamicFriction: 0.6
+  m_StaticFriction: 0.6
+  m_Bounciness: 0
+  m_FrictionCombine: 0
+  m_BounceCombine: 0
 --- !u!1 &1331762687
 GameObject:
   m_ObjectHideFlags: 0
@@ -746,6 +749,9 @@ GameObject:
   - component: {fileID: 1781154730}
   - component: {fileID: 1781154736}
   - component: {fileID: 1781154734}
+  - component: {fileID: 1781154737}
+  - component: {fileID: 1781154739}
+  - component: {fileID: 1781154738}
   m_Layer: 0
   m_Name: JugadorPepito
   m_TagString: Player
@@ -760,7 +766,7 @@ BoxCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1781154729}
-  m_Material: {fileID: 108984473}
+  m_Material: {fileID: 958008833}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -833,6 +839,52 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &1781154737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781154729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 096ee76db9add334c861b6035987c862, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  _combatConfig: {fileID: 11400000, guid: 597f16870e368604ba60f4287036aefc, type: 2}
+--- !u!114 &1781154738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781154729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c2bcae781d930649a89feecc9179376, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCollisionHandler
+  _playerController: {fileID: 1781154734}
+  _playerHealth: {fileID: 1781154737}
+  _gameManager: {fileID: 4889421}
+--- !u!114 &1781154739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781154729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28511feb77db3e44eb2df4751001ee47, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerCombat
+  _playerConfig: {fileID: 11400000, guid: 4de84fa8b8855634aaa08c80435e9fcb, type: 2}
+  _combatConfig: {fileID: 11400000, guid: 597f16870e368604ba60f4287036aefc, type: 2}
+  _playerController: {fileID: 1781154734}
+  _gameManager: {fileID: 4889421}
+  _projectilePrefab: {fileID: 7003962907629352580, guid: ab210388cf9d19b498e955b4381c19a8, type: 3}
+  _muzzleOffset: {x: 0, y: 0.9, z: 2.2}
 --- !u!1 &1994147430
 GameObject:
   m_ObjectHideFlags: 0

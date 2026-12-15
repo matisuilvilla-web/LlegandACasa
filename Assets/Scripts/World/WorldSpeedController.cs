@@ -20,6 +20,9 @@ public class WorldSpeedController : MonoBehaviour
     // Tiempo restante de enfriamiento del freno en segundos
     public float BrakeCooldownRemaining { get; private set; }
 
+    // Indica si el desplazamiento del mundo fue detenido (por ejemplo, en Game Over)
+    public bool IsStopped { get; private set; }
+
     // Eventos desacoplados para notificar cambios de velocidad y estado del freno
     public event Action<float> OnWorldSpeedChanged;
     public event Action<bool> OnBrakingStateChanged;
@@ -32,14 +35,48 @@ public class WorldSpeedController : MonoBehaviour
 
     private void Update()
     {
+        if (IsStopped)
+        {
+            return;
+        }
+
         UpdateBrakeTimers();
         UpdateWorldSpeed();
+    }
+
+    // Detiene completamente la velocidad del mundo a 0
+    public void StopWorld()
+    {
+        IsStopped = true;
+
+        if (IsBraking)
+        {
+            IsBraking = false;
+            _brakeTimer = 0f;
+            OnBrakingStateChanged?.Invoke(false);
+        }
+
+        if (!Mathf.Approximately(CurrentWorldSpeed, 0f))
+        {
+            CurrentWorldSpeed = 0f;
+            OnWorldSpeedChanged?.Invoke(0f);
+        }
+        else
+        {
+            CurrentWorldSpeed = 0f;
+        }
+    }
+
+    // Reanuda el desplazamiento normal del mundo
+    public void ResumeWorld()
+    {
+        IsStopped = false;
     }
 
     // Intenta activar el freno táctico si no está activo ni en cooldown
     public bool TryActivateBrake()
     {
-        if (IsBraking || IsBrakeOnCooldown)
+        if (IsStopped || IsBraking || IsBrakeOnCooldown)
         {
             return false;
         }

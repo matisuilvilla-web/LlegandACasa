@@ -16,10 +16,12 @@ public class PlayerController : MonoBehaviour
     private float _jumpTimer;
     private float _baseVisualY;
     private Vector3 _baseVisualScale;
-    private float _nextShootTime;
 
     // Indica si el jugador está ejecutando un salto de evasión
     public bool IsJumping { get; private set; }
+
+    // Indica si el control del jugador está bloqueado (por ejemplo, en Game Over)
+    public bool IsControlLocked { get; private set; }
 
     // Índice del carril actual en la configuración de carriles
     public int CurrentLaneIndex => _currentLaneIndex;
@@ -59,7 +61,10 @@ public class PlayerController : MonoBehaviour
             _playerControls = new PlayerControls();
         }
 
-        _playerControls.Player.Enable();
+        if (!IsControlLocked)
+        {
+            _playerControls.Player.Enable();
+        }
         _playerControls.Player.MoveLeft.performed += HandleMoveLeft;
         _playerControls.Player.MoveRight.performed += HandleMoveRight;
         _playerControls.Player.Brake.performed += HandleBrake;
@@ -100,8 +105,33 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (IsControlLocked)
+        {
+            return;
+        }
+
         UpdateLaneMovement();
         UpdateJump();
+    }
+
+    // Bloquea o desbloquea la lectura de controles del jugador
+    public void SetControlLocked(bool locked)
+    {
+        IsControlLocked = locked;
+
+        if (_playerControls == null)
+        {
+            return;
+        }
+
+        if (locked)
+        {
+            _playerControls.Player.Disable();
+        }
+        else if (isActiveAndEnabled)
+        {
+            _playerControls.Player.Enable();
+        }
     }
 
     private void UpdateLaneMovement()
@@ -121,6 +151,11 @@ public class PlayerController : MonoBehaviour
 
     private void HandleBrake(InputAction.CallbackContext context)
     {
+        if (IsControlLocked)
+        {
+            return;
+        }
+
         _worldSpeedController?.TryActivateBrake();
     }
 
@@ -158,6 +193,11 @@ public class PlayerController : MonoBehaviour
 
     private void HandleMoveLeft(InputAction.CallbackContext context)
     {
+        if (IsControlLocked)
+        {
+            return;
+        }
+
         int laneCount = GetLaneCount();
         int nextIndex = Mathf.Clamp(_currentLaneIndex - 1, 0, laneCount - 1);
 
@@ -170,6 +210,11 @@ public class PlayerController : MonoBehaviour
 
     private void HandleMoveRight(InputAction.CallbackContext context)
     {
+        if (IsControlLocked)
+        {
+            return;
+        }
+
         int laneCount = GetLaneCount();
         int nextIndex = Mathf.Clamp(_currentLaneIndex + 1, 0, laneCount - 1);
 
@@ -182,7 +227,7 @@ public class PlayerController : MonoBehaviour
 
     private void HandleJump(InputAction.CallbackContext context)
     {
-        if (IsJumping)
+        if (IsControlLocked || IsJumping)
         {
             return;
         }
@@ -194,13 +239,11 @@ public class PlayerController : MonoBehaviour
 
     private void HandleShoot(InputAction.CallbackContext context)
     {
-        float cooldown = _playerConfig != null ? _playerConfig.ShootCooldown : 0.5f;
-        if (Time.time < _nextShootTime)
+        if (IsControlLocked)
         {
             return;
         }
 
-        _nextShootTime = Time.time + cooldown;
         OnShootRequested?.Invoke();
     }
 
@@ -277,14 +320,5 @@ public class PlayerController : MonoBehaviour
     private int GetLaneCount()
     {
         return GetActiveLanes().Length;
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        // Ignora obstáculos terrestres durante el salto de evasión
-        if (IsJumping && other.CompareTag("Obstacle_Ground"))
-        {
-            return;
-        }
     }
 }
