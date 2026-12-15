@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17828a003a72cba488b0c8c201eb261a, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Assembly-CSharp::AudioConfigSO
+  _masterVolume: 1
+  _musicVolume: 0.45
+  _engineVolume: 0.25
+  _sfxVolume: 0.75
+  _bgmLevel1: {fileID: 0}
+  _engineLoop: {fileID: 0}
+  _sfxMoneyPickup: {fileID: 0}
+  _sfxJump: {fileID: 0}
+  _sfxShoot: {fileID: 0}
+  _sfxBrakeActivate: {fileID: 0}
+  _sfxDamage: {fileID: 0}
+  _sfxIntersectionWarning: {fileID: 0}
+  _sfxGameOver: {fileID: 0}
+  _sfxLevelComplete: {fileID: 0}
+  _engineBasePitch: 1
+  _engineBrakePitch: 0.65
+  _enginePitchLerpSpeed: 5
+  _useProceduralFallback: 1
