@@ -17,6 +17,8 @@
   - **Nivel 1 — Centro Urbano (`0` a `49.999 CLP` | 4 carriles):** Coordenadas exactas `X = -6f, -2f, +2f, +6f` (calzada de 16 m).
   - **Nivel 2 — Suburbios — En Desarrollo (`>= 50.000 CLP` | 2 carriles):** Coordenadas exactas `X = -2f, +2f` (calzada de 8 m). Si el jugador está en `-6f` o `+6f` al ocurrir la transición, se reubica suavemente a `-2f` o `+2f`.
   - Largo de bloque modular (*chunk*) de pista: **`50.0f` metros** en Z (4 bloques activos en *Object Pool*).
+  - **2 intersecciones modulares:** `Chunk_Urban_Intersection_A` y `Chunk_Urban_Intersection_B` con tráfico cruzado (`CrossTrafficMover`) y aviso anticipado (`OnIntersectionWarning`, 2 chunks antes).
+  - **5 patrones de encuentro con espejo en eje X:** `EncounterDirector` + `EncounterPattern` alternan 5 patrones (`Pattern_01_Warmup_1k` a `Pattern_05_RushHour_Micros`) en *Object Pool* con soporte de inversión especular en `X`.
   - Alcance del proyectil de despeje: **`30.0f` metros** hacia `+Z` (velocidad `45.0f` m/s, pool pre-instanciado de `6` proyectiles, definido en `CombatConfigSO`).
 - **Cámara (`Main Camera`):** Perspectiva cenital-persecución fija calibrada en:
   - **Position:** `(0, 12.5, -11)`
@@ -35,7 +37,8 @@
 - **Cambio de carril (Izquierda/Derecha):** `A` / `D` y `Flecha Izquierda` / `Flecha Derecha`.
 - **Frenado Táctico (Presionar):** `Espacio` o `S` (duración limitada al 50 % y cooldown de 12 segundos).
 - **Salto de Evasión (Presionar):** `W` o `Clic Derecho`.
-- **Disparo de Despeje (Presionar):** `F` o `Clic Izquierdo` (con cooldown configurable en `PlayerConfigSO`).
+- **Disparo de Despeje (Presionar):** `F` o `Clic Izquierdo` (cargador de `4` balas con recarga pasiva cada `3.5 s`, más cooldown entre disparos configurable en `PlayerConfigSO`).
+- **Pausa / Menú (Presionar):** `Esc`.
 
 ## 5. Reglas de Juego, Economía Nivel 1 y Progresión Continua
 
@@ -49,15 +52,18 @@
   - **`$10.000`:** Ubicado en un bolsillo estrecho de **`7,5 – 8,5 m`** entre dos autos estacionados, sorteable con el freno táctico (`S` / `Espacio`) activo.
   - **`$20.000` (real):** Requiere neutralizar amenaza (`Enemy_Destructible`) + evasión/maniobra.
   - **`$20.000` (cebo):** Emboscada (`-1` vida) o trampa mortal (`InstantKill`) identificable mediante una pista visual sutil.
-- **Combate y Amenazas (Motochorros — valores base en `CombatConfigSO`):**
-  - Robo por impacto de Motochorro: `defaultMotochorroSteal = 5000` CLP.
-  - Recompensa por neutralizar Motochorro: `defaultMotochorroKillReward = 2000` CLP.
+- **Combate y Amenazas Nivel 1 (valores base en `CombatConfigSO`):**
+  - **Cargador del Jugador (`PlayerCombat`):** `4` balas máximas (`MaxAmmo = 4`) con recarga pasiva cada `3.5 s` (`AmmoRechargeInterval = 3.5f`) y pool de `6` proyectiles.
+  - **Motochorro (`Enemy_Destructible`):** al impactar roba `$5.000` CLP (`defaultMotochorroSteal = 5000`) o quita `1` vida si el jugador está en `$0` CLP; al neutralizarlo otorga `$2.000` CLP (`defaultMotochorroKillReward = 2000`).
+  - **Carabinero (`PolicePredictiveShooter`):** disparo predictivo diagonal **sin láser**, acompañado de alerta perimetral **`¡DISPARO!`** en el HUD y sirena policial topada a **`3.5 s`** (`PoliceSirenMaxDuration = 3.5f`).
+  - **Micro RED Metropolitana:** obstáculo vehicular chileno integrado en los patrones y el tráfico urbano del Nivel 1.
 
 ## 6. Arquitectura de Datos, Comunicación y UI
 
-- **Configuración:** Todo parámetro de balanceo (velocidades, duración de salto, cooldown de disparo, salud máxima, combate, umbrales de dinero) debe residir en **ScriptableObjects** (`Assets/ScriptableObjects/`): `PlayerConfig.asset`, `ProgressionConfig.asset`, `CombatConfig.asset`.
+- **Configuración:** Todo parámetro de balanceo (velocidades, duración de salto, cooldown de disparo, salud máxima, combate, audio, umbrales de dinero) reside en **ScriptableObjects** (`Assets/ScriptableObjects/`): `PlayerConfig.asset`, `ProgressionConfig.asset`, `CombatConfig.asset`, `AudioConfig.asset`.
 - **Desacoplamiento:** Comunicación entre sistemas mediante **Eventos C# (`event Action`)**. El jugador nunca referencia directamente a la UI ni al `AudioManager`.
-- **Sistema de UI:** Exclusivamente **UI Toolkit** (`.uxml` y `.uss` en `Assets/UI/`). Prohibido crear Canvas de uGUI.
+- **Sistema de UI:** Exclusivamente **UI Toolkit** (`Assets/UI/GameHUD.uxml`, `GameHUD.uss`, `MainPanelSettings.asset`) estilizado con **sprites Kenney** en paleta gris/rojo/azul (`Assets/UI/Sprites/`). **0 Canvas uGUI**.
+- **Audio Real en Capas (`AudioManager` / `AudioConfig.asset`):** música `Assets/Audio/BGM_Level1.ogg` configurada en modo **Streaming**, motor en bucle (`SFX_EngineLoop.wav`) modulado por velocidad/freno, sirena policial limitada a `3.5 s` (`SFX_PoliceSiren.wav`) y SFX reales (`SFX_BrakeSkid`, `SFX_CarHorn`, `SFX_Damage`, `SFX_GameOver`, `SFX_IntersectionAlert`, `SFX_Jump`, `SFX_MoneyPickup`, `SFX_Shoot`, `SFX_UIError`).
 
 ## 7. Diccionario de Tags y Estructura de Carpetas
 
