@@ -7,11 +7,18 @@ public class TrackPoolManager : MonoBehaviour
     [SerializeField] private ProgressionConfigSO _progressionConfig;
     [SerializeField] private WorldSpeedController _worldSpeedController;
     [SerializeField] private GameManager _gameManager;
+    [SerializeField] private EncounterDirector _encounterDirector;
     [SerializeField] private TrackChunk _urbanChunkPrefab;
+    [SerializeField] private TrackChunk _urbanIntersectionAPrefab;
+    [SerializeField] private TrackChunk _urbanIntersectionBPrefab;
     [SerializeField] private TrackChunk _residentialChunkPrefab;
+    [SerializeField] private int _intersectionPoolSizePerType = 2;
 
     private readonly Queue<TrackChunk> _urbanPool = new Queue<TrackChunk>();
+    private readonly Queue<TrackChunk> _intersectionAPool = new Queue<TrackChunk>();
+    private readonly Queue<TrackChunk> _intersectionBPool = new Queue<TrackChunk>();
     private readonly Queue<TrackChunk> _residentialPool = new Queue<TrackChunk>();
+    private readonly Dictionary<TrackChunk, Queue<TrackChunk>> _chunkOriginPools = new Dictionary<TrackChunk, Queue<TrackChunk>>();
     private readonly List<TrackChunk> _activeChunks = new List<TrackChunk>();
 
     private void Awake()
@@ -24,6 +31,11 @@ public class TrackPoolManager : MonoBehaviour
         if (_gameManager == null)
         {
             _gameManager = FindFirstObjectByType<GameManager>();
+        }
+
+        if (_encounterDirector == null)
+        {
+            _encounterDirector = FindFirstObjectByType<EncounterDirector>();
         }
 
         PrewarmPools();
@@ -52,13 +64,16 @@ public class TrackPoolManager : MonoBehaviour
         RecycleOutOfBoundsChunks();
     }
 
-    // Pre-instancia los bloques de ambos biomas para evitar Instantiate/Destroy en runtime
+    // Pre-instancia los bloques de ambos biomas e intersecciones para evitar Instantiate/Destroy en runtime
     private void PrewarmPools()
     {
         int activeCount = GetActiveChunksCount();
         int poolSizePerType = Mathf.Max(activeCount + 2, 6);
+        int intersectionPoolSize = Mathf.Max(1, _intersectionPoolSizePerType);
 
         FillPool(_urbanChunkPrefab, _urbanPool, poolSizePerType);
+        FillPool(_urbanIntersectionAPrefab, _intersectionAPool, intersectionPoolSize);
+        FillPool(_urbanIntersectionBPrefab, _intersectionBPool, intersectionPoolSize);
         FillPool(_residentialChunkPrefab, _residentialPool, poolSizePerType);
     }
 
@@ -72,8 +87,10 @@ public class TrackPoolManager : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             TrackChunk instance = Instantiate(prefab, transform);
+            instance.name = $"{prefab.name}_Pool_{i}";
             instance.gameObject.SetActive(false);
             pool.Enqueue(instance);
+            _chunkOriginPools[instance] = pool;
         }
     }
 
@@ -120,21 +137,81 @@ public class TrackPoolManager : MonoBehaviour
 
     private TrackChunk SpawnChunkFromPool(GamePhase phase, float zPosition)
     {
-        Queue<TrackChunk> pool = phase == GamePhase.ResidentialCondos ? _residentialPool : _urbanPool;
-        if (pool.Count == 0)
+        if (phase == GamePhase.ResidentialCondos)
+        {
+            return ActivateChunkFromPool(_residentialPool, zPosition, false);
+        }
+
+        UrbanChunkSpawnKind spawnKind = _encounterDirector != null
+            ? _encounterDirector.DecideNextUrbanChunkKind()
+            : UrbanChunkSpawnKind.NormalEmpty;
+
+        switch (spawnKind)
+        {
+            case UrbanChunkSpawnKind.IntersectionA:
+                if (_intersectionAPool.Count > 0)
+                {
+                    return ActivateChunkFromPool(_intersectionAPool, zPosition, false);
+                }
+                return ActivateChunkFromPool(_urbanPool, zPosition, false);
+
+            case UrbanChunkSpawnKind.IntersectionB:
+                if (_intersectionBPool.Count > 0)
+                {
+                    return ActivateChunkFromPool(_intersectionBPool, zPosition, false);
+                }
+                return ActivateChunkFromPool(_urbanPool, zPosition, false);
+
+            case UrbanChunkSpawnKind.NormalWithPattern:
+                return ActivateChunkFromPool(_urbanPool, zPosition, true);
+
+            default:
+                return ActivateChunkFromPool(_urbanPool, zPosition, false);
+        }
+    }
+
+    private TrackChunk ActivateChunkFromPool(Queue<TrackChunk> pool, float zPosition, bool attachPattern)
+    {
+        if (pool == null || pool.Count == 0)
         {
             return null;
         }
 
         TrackChunk chunk = pool.Dequeue();
         chunk.transform.position = new Vector3(0f, 0f, zPosition);
+
+        if (chunk.IsIntersectionChunk)
+        {
+            chunk.ResetChunkEntities();
+        }
+        else if (attachPattern && _encounterDirector != null)
+        {
+            _encounterDirector.AttachPatternToChunk(chunk);
+        }
+
         chunk.gameObject.SetActive(true);
         return chunk;
     }
 
     private void ReturnChunkToPool(TrackChunk chunk)
     {
+        if (chunk == null)
+        {
+            return;
+        }
+
+        if (chunk.AttachedPattern != null)
+        {
+            _encounterDirector?.ReleasePattern(chunk);
+        }
+
         chunk.gameObject.SetActive(false);
+
+        if (_chunkOriginPools.TryGetValue(chunk, out Queue<TrackChunk> originPool))
+        {
+            originPool.Enqueue(chunk);
+            return;
+        }
 
         if (chunk.ChunkPhase == GamePhase.ResidentialCondos)
         {

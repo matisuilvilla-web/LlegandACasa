@@ -6,10 +6,20 @@ public class PlayerHealth : MonoBehaviour
 {
     [SerializeField] private CombatConfigSO _combatConfig;
 
+    // Permite probar patrones e intersecciones sin perder salud ni activar Game Over
+    [SerializeField] private bool _godMode = false;
+
     private float _invulnerabilityTimer;
 
     // Salud máxima configurada
     public int MaxHealth => _combatConfig != null ? _combatConfig.MaxHealth : 3;
+
+    // Indica si el modo invencible de depuración está activo
+    public bool GodMode
+    {
+        get => _godMode;
+        set => _godMode = value;
+    }
 
     // Salud actual del jugador
     public int CurrentHealth { get; private set; }
@@ -40,6 +50,12 @@ public class PlayerHealth : MonoBehaviour
     // Aplica daño respetando la ventana de invulnerabilidad temporal
     public void TakeDamage(int amount)
     {
+        if (_godMode)
+        {
+            Debug.Log($"[PlayerHealth] God Mode activo: daño (-{amount}) ignorado.");
+            return;
+        }
+
         if (amount <= 0 || IsDead || IsInvulnerable)
         {
             return;
@@ -64,6 +80,12 @@ public class PlayerHealth : MonoBehaviour
     // Elimina inmediatamente al jugador sin importar invulnerabilidad ni vida restante
     public void InstantKill()
     {
+        if (_godMode)
+        {
+            Debug.Log("[PlayerHealth] God Mode activo: InstantKill ignorado.");
+            return;
+        }
+
         if (IsDead)
         {
             return;

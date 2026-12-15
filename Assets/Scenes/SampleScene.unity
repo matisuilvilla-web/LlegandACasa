@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 4889422}
   - component: {fileID: 4889421}
   - component: {fileID: 4889420}
+  - component: {fileID: 4889424}
   m_Layer: 0
   m_Name: GameSystems
   m_TagString: Untagged
@@ -153,8 +154,12 @@ MonoBehaviour:
   _progressionConfig: {fileID: 11400000, guid: 9be2bf8aaad2d0b41b18f568e394ea48, type: 2}
   _worldSpeedController: {fileID: 4889422}
   _gameManager: {fileID: 4889421}
+  _encounterDirector: {fileID: 4889424}
   _urbanChunkPrefab: {fileID: 4906852201187400803, guid: 9f7f2bcf4f84e7049845f2a7ebefa2d0, type: 3}
+  _urbanIntersectionAPrefab: {fileID: 572453545922252700, guid: c48060d6f5df86949aee2703b3522388, type: 3}
+  _urbanIntersectionBPrefab: {fileID: 7783132158625918035, guid: 5259548f004b81a4bbc76b9ce9f4d50e, type: 3}
   _residentialChunkPrefab: {fileID: 8963651270133268052, guid: 5b2ff5fc8b4bc1246ab2f9dcd373701d, type: 3}
+  _intersectionPoolSizePerType: 2
 --- !u!114 &4889421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -199,6 +204,30 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4889424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4889419}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 445fa4d94f214af4895fefee65ae3c27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EncounterDirector
+  _gameManager: {fileID: 4889421}
+  _progressionConfig: {fileID: 11400000, guid: 9be2bf8aaad2d0b41b18f568e394ea48, type: 2}
+  _patternPrefabs:
+  - {fileID: 5480311967790535480, guid: a05587d33313da74c99e247cc176a858, type: 3}
+  - {fileID: 7535816797304063544, guid: b652ae2565129aa429f70ccc2d8a43c3, type: 3}
+  - {fileID: 935039424508430355, guid: 3253d8ed6d5e24c4fafc8d3ca59ad0ef, type: 3}
+  - {fileID: 4241073989371577523, guid: ae8ad0a9b6f76e944b4a81a9b60af563, type: 3}
+  _poolInstancesPerPattern: 2
+  _warmupEmptyChunks: 2
+  _normalChunksPerIntersection: 4
+  _intersectionWarningLeadChunks: 2
+  _debugForcePatternIndex: -1
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -852,6 +881,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
   _combatConfig: {fileID: 11400000, guid: 597f16870e368604ba60f4287036aefc, type: 2}
+  _godMode: 0
 --- !u!114 &1781154738
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -76,7 +76,9 @@ public class CrossTrafficMover : MonoBehaviour, IPoolableEntity
         // Al frenar con S, CurrentWorldSpeed > 0 y el cruce mantiene su velocidad normal para timear el paso
         float directionSign = _direction == CrossTrafficDirection.LeftToRight ? 1f : -1f;
         float deltaX = directionSign * _crossSpeed * Time.deltaTime;
-        transform.Translate(deltaX, 0f, 0f, Space.Self);
+        Vector3 localPosition = transform.localPosition;
+        localPosition.x += deltaX;
+        transform.localPosition = localPosition;
     }
 
     // Permite ajustar dirección, velocidad y distancia de disparo desde el generador de patrones
