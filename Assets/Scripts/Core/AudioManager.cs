@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource _musicSource;
     [SerializeField] private AudioSource _engineSource;
     [SerializeField] private AudioSource _sfxSource;
+    [SerializeField] private AudioSource _sirenSource;
 
     [Header("Gameplay References")]
     [SerializeField] private GameManager _gameManager;
@@ -49,10 +51,15 @@ public class AudioManager : MonoBehaviour
     private int _lastHealth;
     private float _lastShootCooldownRemaining;
     private float _cachedBaseWorldSpeed = 20f;
+    private Coroutine _policeSirenCoroutine;
+    private float _sirenFadeMultiplier;
+    private bool _wasSirenPaused;
 
     public AudioSource MusicSource => _musicSource;
     public AudioSource EngineSource => _engineSource;
     public AudioSource SfxSource => _sfxSource;
+    public AudioSource SirenSource => _sirenSource;
+    public bool IsPoliceSirenPlaying => _sirenSource != null && _sirenSource.isPlaying;
     public float MasterVolume => _runtimeMasterVolume;
     public bool IsInitialized { get; private set; }
     public string LastPlayedSfxName { get; private set; }
@@ -85,6 +92,7 @@ public class AudioManager : MonoBehaviour
 
     private void OnDisable()
     {
+        StopPoliceSiren();
         UnsubscribeEvents();
     }
 
@@ -139,6 +147,7 @@ public class AudioManager : MonoBehaviour
         _musicSource = EnsureChildAudioSource(_musicSource, "MusicSource", loop: true);
         _engineSource = EnsureChildAudioSource(_engineSource, "EngineSource", loop: true);
         _sfxSource = EnsureChildAudioSource(_sfxSource, "SfxSource", loop: false);
+        _sirenSource = EnsureChildAudioSource(_sirenSource, "SirenSource", loop: false);
     }
 
     private AudioSource EnsureChildAudioSource(AudioSource existingSource, string childName, bool loop)
@@ -336,6 +345,22 @@ public class AudioManager : MonoBehaviour
             _sfxSource.pitch = 1f;
             _sfxSource.volume = 1f;
         }
+
+        if (_sirenSource != null)
+        {
+            _sirenSource.loop = false;
+            _sirenSource.pitch = 1f;
+
+            if (shouldSilenceAndStop)
+            {
+                StopPoliceSiren();
+            }
+            else if (_isPaused && _sirenSource.isPlaying)
+            {
+                _sirenSource.Pause();
+                _wasSirenPaused = true;
+            }
+        }
     }
 
     private void SubscribeEvents()
@@ -443,6 +468,11 @@ public class AudioManager : MonoBehaviour
             {
                 _engineSource.volume = _runtimeMasterVolume * GetEngineVolume();
             }
+
+            if (_sirenSource != null && _sirenSource.isPlaying)
+            {
+                _sirenSource.volume = _runtimeMasterVolume * GetSfxVolume() * _sirenFadeMultiplier;
+            }
         }
     }
 
@@ -458,10 +488,127 @@ public class AudioManager : MonoBehaviour
         PlaySfx(_resolvedSfxHorn);
     }
 
-    // Reproduce la sirena policial de Carabineros (preparado para Etapa 4.3)
+    // Reproduce la sirena policial de Carabineros limitada a 3.5 s con fade-out suave sin superponer instancias
     public void PlayPoliceSiren()
     {
-        PlaySfx(_resolvedSfxPoliceSiren);
+        if (_resolvedSfxPoliceSiren == null || _sirenSource == null || _isInMainMenu || _isGameOver)
+        {
+            return;
+        }
+
+        if (_policeSirenCoroutine != null)
+        {
+            StopCoroutine(_policeSirenCoroutine);
+            _policeSirenCoroutine = null;
+        }
+
+        float maxDuration = GetPoliceSirenMaxDuration();
+        _wasSirenPaused = false;
+        _sirenFadeMultiplier = 1f;
+        _sirenSource.loop = false;
+        _sirenSource.pitch = 1f;
+        _sirenSource.volume = GetMasterVolume() * GetSfxVolume();
+
+        // Si ya está sonando con suficiente duración restante, reinicia el temporizador sin superponer ni cortar abruptamente
+        bool canContinueCurrentPlayback = _sirenSource.isPlaying
+            && _sirenSource.clip == _resolvedSfxPoliceSiren
+            && (_resolvedSfxPoliceSiren.length - _sirenSource.time) >= maxDuration;
+
+        if (!canContinueCurrentPlayback)
+        {
+            _sirenSource.Stop();
+            _sirenSource.clip = _resolvedSfxPoliceSiren;
+            _sirenSource.time = 0f;
+            _sirenSource.Play();
+        }
+
+        if (_isPaused)
+        {
+            _sirenSource.Pause();
+            _wasSirenPaused = true;
+        }
+
+        LastPlayedSfxName = _resolvedSfxPoliceSiren.name;
+        PlayedSfxCount++;
+        _policeSirenCoroutine = StartCoroutine(PoliceSirenRoutine());
+    }
+
+    // Detiene inmediatamente la sirena policial y cancela la corrutina de fade-out activa
+    public void StopPoliceSiren()
+    {
+        if (_policeSirenCoroutine != null)
+        {
+            StopCoroutine(_policeSirenCoroutine);
+            _policeSirenCoroutine = null;
+        }
+
+        _wasSirenPaused = false;
+        _sirenFadeMultiplier = 0f;
+
+        if (_sirenSource != null)
+        {
+            if (_sirenSource.isPlaying)
+            {
+                _sirenSource.Stop();
+            }
+
+            _sirenSource.volume = 0f;
+        }
+    }
+
+    private IEnumerator PoliceSirenRoutine()
+    {
+        float maxDuration = GetPoliceSirenMaxDuration();
+        float fadeOutDuration = Mathf.Clamp(GetPoliceSirenFadeOut(), 0f, maxDuration);
+        float sustainDuration = Mathf.Max(0f, maxDuration - fadeOutDuration);
+
+        // Fase inicial a volumen pleno antes del fade-out
+        float elapsed = 0f;
+        while (elapsed < sustainDuration)
+        {
+            if (_sirenSource == null || (!_sirenSource.isPlaying && !_wasSirenPaused))
+            {
+                break;
+            }
+
+            if (!_isPaused && Time.timeScale > 0f)
+            {
+                elapsed += Time.deltaTime;
+                _sirenFadeMultiplier = 1f;
+                _sirenSource.volume = GetMasterVolume() * GetSfxVolume();
+            }
+
+            yield return null;
+        }
+
+        // Fase de fade-out suave para detener SirenSource exactamente al alcanzar la duración máxima
+        float fadeElapsed = 0f;
+        while (fadeOutDuration > 0f && fadeElapsed < fadeOutDuration)
+        {
+            if (_sirenSource == null || (!_sirenSource.isPlaying && !_wasSirenPaused))
+            {
+                break;
+            }
+
+            if (!_isPaused && Time.timeScale > 0f)
+            {
+                fadeElapsed += Time.deltaTime;
+                _sirenFadeMultiplier = 1f - Mathf.Clamp01(fadeElapsed / fadeOutDuration);
+                _sirenSource.volume = GetMasterVolume() * GetSfxVolume() * _sirenFadeMultiplier;
+            }
+
+            yield return null;
+        }
+
+        _sirenFadeMultiplier = 0f;
+        if (_sirenSource != null)
+        {
+            _sirenSource.volume = 0f;
+            _sirenSource.Stop();
+        }
+
+        _wasSirenPaused = false;
+        _policeSirenCoroutine = null;
     }
 
     // --- Manejadores de Eventos Desacoplados ---
@@ -471,6 +618,7 @@ public class AudioManager : MonoBehaviour
         _isInMainMenu = false;
         _isPaused = false;
         _isGameOver = false;
+        StopPoliceSiren();
 
         float masterVolume = GetMasterVolume();
 
@@ -507,6 +655,11 @@ public class AudioManager : MonoBehaviour
         {
             _musicSource?.Pause();
             _engineSource?.Pause();
+            if (_sirenSource != null && _sirenSource.isPlaying)
+            {
+                _sirenSource.Pause();
+                _wasSirenPaused = true;
+            }
             return;
         }
 
@@ -517,6 +670,11 @@ public class AudioManager : MonoBehaviour
 
         _musicSource?.UnPause();
         _engineSource?.UnPause();
+        if (_wasSirenPaused && _sirenSource != null && _policeSirenCoroutine != null)
+        {
+            _sirenSource.UnPause();
+            _wasSirenPaused = false;
+        }
     }
 
     private void HandleMoneyChanged(int currentMoney)
@@ -537,6 +695,7 @@ public class AudioManager : MonoBehaviour
     private void HandleGameOver()
     {
         _isGameOver = true;
+        StopPoliceSiren();
         PlaySfx(_resolvedSfxGameOver);
     }
 
@@ -621,6 +780,11 @@ public class AudioManager : MonoBehaviour
             if (_engineSource != null && _engineSource.isPlaying)
             {
                 _engineSource.Stop();
+            }
+
+            if (_sirenSource != null && _sirenSource.isPlaying)
+            {
+                StopPoliceSiren();
             }
 
             return;
@@ -725,6 +889,8 @@ public class AudioManager : MonoBehaviour
     private float GetEngineBasePitch() => _audioConfig != null ? _audioConfig.EngineBasePitch : 1.0f;
     private float GetEngineBrakePitch() => _audioConfig != null ? _audioConfig.EngineBrakePitch : 0.65f;
     private float GetEnginePitchLerpSpeed() => _audioConfig != null && _audioConfig.EnginePitchLerpSpeed > 0f ? _audioConfig.EnginePitchLerpSpeed : 5f;
+    private float GetPoliceSirenMaxDuration() => _audioConfig != null && _audioConfig.PoliceSirenMaxDuration > 0f ? _audioConfig.PoliceSirenMaxDuration : 3.5f;
+    private float GetPoliceSirenFadeOut() => _audioConfig != null && _audioConfig.PoliceSirenFadeOut >= 0f ? _audioConfig.PoliceSirenFadeOut : 0.5f;
     private float GetBaseWorldSpeed()
     {
         if (_worldSpeedController != null && _worldSpeedController.CurrentBaseWorldSpeed > 0f)

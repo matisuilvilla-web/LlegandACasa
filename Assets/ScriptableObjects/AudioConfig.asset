@@ -32,4 +32,6 @@ MonoBehaviour:
   _engineBasePitch: 1
   _engineBrakePitch: 0.65
   _enginePitchLerpSpeed: 5
+  _policeSirenMaxDuration: 3.5
+  _policeSirenFadeOut: 0.5
   _useProceduralFallback: 1

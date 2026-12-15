@@ -1,9 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Controla el aviso láser y disparo predictivo diagonal del Carabinero usando un pool interno sin Instantiate/Destroy en runtime
+// Controla la alerta táctica de peligro y disparo predictivo diagonal del Carabinero usando un pool interno sin Instantiate/Destroy en runtime
 public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
 {
+    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
     private enum ShooterState
     {
         Idle,
@@ -14,12 +17,13 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
 
     [Header("Projectile & Visuals")]
     [SerializeField] private EnemyProjectile _projectilePrefab;
-    [SerializeField] private LineRenderer _aimLineRenderer;
+    // Duración del breve destello de fogonazo en el origen del disparo (sin revelar trayectoria)
+    [SerializeField] private float _muzzleFlashDuration = 0.12f;
 
     [Header("Predictive Shot Configuration")]
-    // Distancia en Z desde el jugador a la que el Carabinero activa la sirena y fija la mira
+    // Distancia en Z desde el jugador a la que el Carabinero activa la sirena y la alerta táctica
     [SerializeField] private float _triggerDistanceZ = 42f;
-    // Tiempo de advertencia con línea láser roja antes de disparar (segundos)
+    // Tiempo tenso de advertencia táctica antes de soltar el proyectil predictivo (0.35 s - 0.40 s)
     [SerializeField] private float _aimDuration = 0.35f;
     // Velocidad extra hacia -Z sumada a WorldSpeedController.CurrentWorldSpeed (m/s)
     [SerializeField] private float _projectileExtraSpeed = 12f;
@@ -50,20 +54,24 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
     private float _lockedTargetX;
     private float _appliedOriginOffsetX;
 
+    private GameObject _muzzleFlashObject;
+    private float _muzzleFlashTimer;
+
     public bool IsAiming => _state == ShooterState.Aiming;
     public bool HasFired => _state == ShooterState.Fired;
-    public bool IsLaserVisible => _aimLineRenderer != null && _aimLineRenderer.enabled;
     public float LockedTargetX => _lockedTargetX;
     public float TriggerDistanceZ => _triggerDistanceZ;
+    public float AimDuration => _aimDuration;
     public int AvailableProjectilesCount => _availableProjectiles.Count;
     public EnemyProjectile LastFiredProjectile { get; private set; }
 
     private void Awake()
     {
         ResolveReferences();
-        EnsureAimLineConfigured();
-        HideAimLaser();
+        DisableAnyLegacyLineRenderers();
         EnsurePoolInitialized();
+        EnsureMuzzleFlashInitialized();
+        HideMuzzleFlash();
     }
 
     private void OnEnable()
@@ -93,13 +101,13 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
             _hazardEntity.OnNeutralized -= HandleHazardNeutralized;
         }
 
-        // Si el Carabinero se desactiva mientras apunta, cancela inmediatamente la mira láser
+        // Si el Carabinero se desactiva mientras apunta, cancela inmediatamente el disparo pendiente
         if (_state == ShooterState.Aiming)
         {
             _state = ShooterState.Cancelled;
         }
 
-        HideAimLaser();
+        HideMuzzleFlash();
     }
 
     private void OnDestroy()
@@ -112,6 +120,8 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
 
     private void Update()
     {
+        UpdateMuzzleFlash(Time.deltaTime);
+
         if (_state == ShooterState.Fired || _state == ShooterState.Cancelled)
         {
             return;
@@ -142,7 +152,6 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
         if (_state == ShooterState.Aiming)
         {
             _aimElapsed += Time.deltaTime;
-            UpdateAimLaserPositions();
 
             if (_aimElapsed >= Mathf.Max(0.01f, _aimDuration))
             {
@@ -151,12 +160,13 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
         }
     }
 
-    // Restablece el estado del tirador, oculta la mira y devuelve cualquier proyectil activo al pool
+    // Restablece el estado del tirador, oculta el destello y devuelve cualquier proyectil activo al pool
     public void ResetEntity()
     {
         ResolveReferences();
+        DisableAnyLegacyLineRenderers();
         EnsurePoolInitialized();
-        HideAimLaser();
+        HideMuzzleFlash();
         ReturnAllProjectilesToPool();
 
         _state = ShooterState.Idle;
@@ -171,7 +181,9 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
         ResolveReferences();
         EnsurePoolInitialized();
 
+        float warningDuration = Mathf.Max(0.05f, _aimDuration);
         _audioManager?.PlayPoliceSiren();
+        _gameManager?.TriggerPoliceDangerWarning(warningDuration);
 
         _lockedTargetX = _playerController != null ? _playerController.transform.position.x : 0f;
         float baseStartX = transform.position.x + _muzzleOffset.x;
@@ -190,20 +202,11 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
         _aimElapsed = 0f;
         _state = ShooterState.Aiming;
 
-        EnsureAimLineConfigured();
-        UpdateAimLaserPositions();
-        if (_aimLineRenderer != null)
-        {
-            _aimLineRenderer.enabled = true;
-        }
-
-        Debug.Log($"[PolicePredictiveShooter] '{name}' detectó a JugadorPepito en Z={transform.position.z:F1} m -> Sirena + mira fijada en targetX={_lockedTargetX:F2} (offsetX={_appliedOriginOffsetX:F2}).");
+        Debug.Log($"[PolicePredictiveShooter] '{name}' detectó a JugadorPepito en Z={transform.position.z:F1} m -> Sirena + alerta táctica ({warningDuration:F2} s) hacia targetX={_lockedTargetX:F2} (offsetX={_appliedOriginOffsetX:F2}).");
     }
 
     private void FirePredictiveShot()
     {
-        HideAimLaser();
-
         if (IsNeutralizedOrKnockedBack() || !gameObject.activeInHierarchy)
         {
             _state = ShooterState.Cancelled;
@@ -235,6 +238,7 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
         EnemyProjectile projectile = _availableProjectiles.Dequeue();
         projectile.Launch(startPos, vx, _projectileExtraSpeed, _worldSpeedController, ReturnProjectileToPool);
         LastFiredProjectile = projectile;
+        TriggerMuzzleFlash(startPos);
 
         Debug.Log($"[PolicePredictiveShooter] '{name}' disparó proyectil predictivo desde {startPos} hacia targetX={_lockedTargetX:F2} (vx={vx:F2} m/s, tNormal={tNormal:F2} s).");
     }
@@ -242,11 +246,13 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
     private void CancelAim()
     {
         _state = ShooterState.Cancelled;
-        HideAimLaser();
+        HideMuzzleFlash();
     }
 
     private void HandleEnemyNeutralized(DestructibleEnemy enemy)
     {
+        _audioManager?.StopPoliceSiren();
+
         if (_state == ShooterState.Aiming || _state == ShooterState.Idle)
         {
             CancelAim();
@@ -255,6 +261,8 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
 
     private void HandleHazardNeutralized(HazardEntity hazard)
     {
+        _audioManager?.StopPoliceSiren();
+
         if (_state == ShooterState.Aiming || _state == ShooterState.Idle)
         {
             CancelAim();
@@ -283,43 +291,99 @@ public class PolicePredictiveShooter : MonoBehaviour, IPoolableEntity
         return worldPos;
     }
 
-    private void UpdateAimLaserPositions()
+    private void DisableAnyLegacyLineRenderers()
     {
-        if (_aimLineRenderer == null)
+        LineRenderer[] renderers = GetComponentsInChildren<LineRenderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] != null)
+            {
+                renderers[i].enabled = false;
+            }
+        }
+    }
+
+    private void EnsureMuzzleFlashInitialized()
+    {
+        if (_muzzleFlashObject != null)
         {
             return;
         }
 
-        Vector3 startPos = GetMuzzleWorldPosition();
-        Vector3 endPos = new Vector3(_lockedTargetX, startPos.y, 0f);
-        _aimLineRenderer.SetPosition(0, startPos);
-        _aimLineRenderer.SetPosition(1, endPos);
+        _muzzleFlashObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        _muzzleFlashObject.name = "MuzzleFlash";
+        _muzzleFlashObject.transform.SetParent(transform, false);
+        _muzzleFlashObject.transform.localScale = Vector3.one * 0.42f;
+
+        Collider flashCollider = _muzzleFlashObject.GetComponent<Collider>();
+        if (flashCollider != null)
+        {
+            Destroy(flashCollider);
+        }
+
+        Renderer flashRenderer = _muzzleFlashObject.GetComponent<Renderer>();
+        if (flashRenderer != null)
+        {
+            // Reutiliza el material URP del proyectil si existe para garantizar compatibilidad de shader
+            Renderer projectileRenderer = _projectilePrefab != null
+                ? _projectilePrefab.GetComponentInChildren<Renderer>(true)
+                : null;
+            if (projectileRenderer != null && projectileRenderer.sharedMaterial != null)
+            {
+                flashRenderer.sharedMaterial = projectileRenderer.sharedMaterial;
+            }
+
+            MaterialPropertyBlock block = new MaterialPropertyBlock();
+            flashRenderer.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, new Color(1f, 0.78f, 0.22f, 1f));
+            block.SetColor(EmissionColorId, new Color(4.2f, 2.2f, 0.45f, 1f));
+            flashRenderer.SetPropertyBlock(block);
+            flashRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            flashRenderer.receiveShadows = false;
+        }
+
+        _muzzleFlashObject.SetActive(false);
     }
 
-    private void HideAimLaser()
+    private void TriggerMuzzleFlash(Vector3 worldPos)
     {
-        if (_aimLineRenderer != null)
+        EnsureMuzzleFlashInitialized();
+        if (_muzzleFlashObject == null)
         {
-            _aimLineRenderer.enabled = false;
+            return;
         }
+
+        _muzzleFlashTimer = Mathf.Max(0.04f, _muzzleFlashDuration);
+        _muzzleFlashObject.transform.position = worldPos;
+        _muzzleFlashObject.transform.localScale = Vector3.one * 0.48f;
+        _muzzleFlashObject.SetActive(true);
     }
 
-    private void EnsureAimLineConfigured()
+    private void UpdateMuzzleFlash(float deltaTime)
     {
-        if (_aimLineRenderer == null)
+        if (_muzzleFlashTimer <= 0f || _muzzleFlashObject == null)
         {
-            _aimLineRenderer = GetComponent<LineRenderer>();
+            return;
         }
 
-        if (_aimLineRenderer == null)
+        _muzzleFlashTimer -= deltaTime;
+        if (_muzzleFlashTimer <= 0f)
         {
-            _aimLineRenderer = GetComponentInChildren<LineRenderer>(true);
+            HideMuzzleFlash();
+            return;
         }
 
-        if (_aimLineRenderer != null)
+        float normalized = Mathf.Clamp01(_muzzleFlashTimer / Mathf.Max(0.04f, _muzzleFlashDuration));
+        float scale = Mathf.Lerp(0.12f, 0.48f, normalized);
+        _muzzleFlashObject.transform.localScale = Vector3.one * scale;
+    }
+
+    private void HideMuzzleFlash()
+    {
+        _muzzleFlashTimer = 0f;
+        if (_muzzleFlashObject != null && _muzzleFlashObject.activeSelf)
         {
-            _aimLineRenderer.useWorldSpace = true;
-            _aimLineRenderer.positionCount = 2;
+            _muzzleFlashObject.SetActive(false);
         }
     }
 

@@ -41,6 +41,12 @@ public class AudioConfigSO : ScriptableObject
     // Velocidad de interpolación suave del pitch del motor
     [SerializeField] private float _enginePitchLerpSpeed = 5f;
 
+    [Header("Police Siren")]
+    // Duración máxima total de la sirena policial antes de detenerse (segundos)
+    [SerializeField] private float _policeSirenMaxDuration = 3.5f;
+    // Duración del fade-out suave al finalizar la sirena policial (segundos)
+    [SerializeField] private float _policeSirenFadeOut = 0.5f;
+
     [Header("Procedural Fallback")]
     // Sintetiza clips básicos en memoria únicamente cuando un slot de AudioClip es null
     [SerializeField] private bool _useProceduralFallback = true;
@@ -67,5 +73,7 @@ public class AudioConfigSO : ScriptableObject
     public float EngineBasePitch => _engineBasePitch;
     public float EngineBrakePitch => _engineBrakePitch;
     public float EnginePitchLerpSpeed => _enginePitchLerpSpeed;
+    public float PoliceSirenMaxDuration => _policeSirenMaxDuration;
+    public float PoliceSirenFadeOut => _policeSirenFadeOut;
     public bool UseProceduralFallback => _useProceduralFallback;
 }

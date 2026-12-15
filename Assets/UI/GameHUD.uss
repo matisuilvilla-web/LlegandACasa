@@ -566,6 +566,92 @@
     opacity: 0;
 }
 
+/* --- Overlay Alerta Táctica de Peligro Policial (Marco Perimetral + Esquinas + Etiqueta Superior) --- */
+.police-danger-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: transparent;
+    border-width: 10px;
+    border-color: rgba(255, 22, 36, 0.78);
+    opacity: 0;
+}
+
+.police-danger-corner {
+    position: absolute;
+    width: 120px;
+    height: 92px;
+    background-color: transparent;
+    border-color: rgb(255, 44, 56);
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+}
+
+.police-danger-corner--tl {
+    left: 10px;
+    top: 10px;
+    border-left-width: 14px;
+    border-top-width: 14px;
+}
+
+.police-danger-corner--tr {
+    right: 10px;
+    top: 10px;
+    border-right-width: 14px;
+    border-top-width: 14px;
+}
+
+.police-danger-corner--bl {
+    left: 10px;
+    bottom: 10px;
+    border-left-width: 14px;
+    border-bottom-width: 14px;
+}
+
+.police-danger-corner--br {
+    right: 10px;
+    bottom: 10px;
+    border-right-width: 14px;
+    border-bottom-width: 14px;
+}
+
+.police-danger-badge {
+    position: absolute;
+    top: 22px;
+    align-self: center;
+    background-color: rgba(154, 12, 22, 0.94);
+    border-width: 2px;
+    border-color: rgb(255, 92, 98);
+    border-radius: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 22px;
+    padding-right: 22px;
+    align-items: center;
+    justify-content: center;
+}
+
+.police-danger-badge--below-banner {
+    top: 118px;
+}
+
+.police-danger-label {
+    font-size: 19px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: rgb(255, 244, 244);
+    -unity-text-align: middle-center;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+    margin: 0;
+    padding: 0;
+}
+
 /* =========================================================
    VENTANAS MODALES ESTILO KENNEY "WARNING"
    Fondo gris metálico oscuro + cabecera con franjas diagonales

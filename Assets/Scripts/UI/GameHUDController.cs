@@ -35,6 +35,7 @@ public class GameHUDController : MonoBehaviour
 
     private const string AmmoSlotFilledClass = "ammo-slot--filled";
     private const string AmmoSlotEmptyClass = "ammo-slot--empty";
+    private const string PoliceDangerBadgeBelowBannerClass = "police-danger-badge--below-banner";
 
     private static readonly NumberFormatInfo ClpNumberFormat = new NumberFormatInfo
     {
@@ -89,6 +90,9 @@ public class GameHUDController : MonoBehaviour
     private readonly VisualElement[] _ammoSlots = new VisualElement[4];
 
     private VisualElement _damageFlashOverlay;
+    private VisualElement _policeDangerOverlay;
+    private VisualElement _policeDangerBadge;
+    private Label _policeDangerLabel;
 
     // Overlays de Menú Principal y Pausa
     private VisualElement _mainMenuOverlay;
@@ -115,6 +119,8 @@ public class GameHUDController : MonoBehaviour
 
     private float _intersectionWarningTimer;
     private float _damageFlashTimer;
+    private float _policeDangerTimer;
+    private float _policeDangerDuration;
     private float _moneyDeltaTimer;
     private int _lastKnownHealth = -1;
     private int _lastKnownMoney;
@@ -123,6 +129,8 @@ public class GameHUDController : MonoBehaviour
     private float _shootDeniedFlashTimer;
     private bool _isSubscribed;
     private bool _callbacksBound;
+
+    public bool IsPoliceDangerOverlayVisible => _policeDangerOverlay != null && !_policeDangerOverlay.ClassListContains(HiddenClass);
 
     private void Awake()
     {
@@ -154,6 +162,7 @@ public class GameHUDController : MonoBehaviour
     {
         UpdateIntersectionWarningPulse();
         UpdateDamageFlash();
+        UpdatePoliceDangerOverlay();
         UpdateMoneyDeltaAnimation();
         UpdateActiveBrakeBar();
         UpdateShootAmmoBar();
@@ -238,6 +247,9 @@ public class GameHUDController : MonoBehaviour
         _ammoSlots[3] = root.Q<VisualElement>("ammo-slot-3");
 
         _damageFlashOverlay = root.Q<VisualElement>("damage-flash");
+        _policeDangerOverlay = root.Q<VisualElement>("police-danger-overlay");
+        _policeDangerBadge = root.Q<VisualElement>("police-danger-badge");
+        _policeDangerLabel = root.Q<Label>("police-danger-label");
 
         _mainMenuOverlay = root.Q<VisualElement>("main-menu-overlay");
         _playButton = root.Q<Button>("btn-play");
@@ -388,6 +400,7 @@ public class GameHUDController : MonoBehaviour
             _gameManager.OnPhaseChanged += HandlePhaseChanged;
             _gameManager.OnGameOver += HandleGameOver;
             _gameManager.OnIntersectionWarning += HandleIntersectionWarning;
+            _gameManager.OnPoliceDangerWarning += HandlePoliceDangerWarning;
         }
 
         if (_playerHealth != null)
@@ -426,6 +439,7 @@ public class GameHUDController : MonoBehaviour
             _gameManager.OnPhaseChanged -= HandlePhaseChanged;
             _gameManager.OnGameOver -= HandleGameOver;
             _gameManager.OnIntersectionWarning -= HandleIntersectionWarning;
+            _gameManager.OnPoliceDangerWarning -= HandlePoliceDangerWarning;
         }
 
         if (_playerHealth != null)
@@ -458,6 +472,7 @@ public class GameHUDController : MonoBehaviour
         _lastKnownHealth = currentHealth;
         UpdateHealthView(currentHealth, maxHealth);
         HideDamageFlash();
+        HidePoliceDangerOverlay();
 
         int currentMoney = _gameManager != null ? _gameManager.CurrentMoney : 0;
         _lastKnownMoney = currentMoney;
@@ -602,6 +617,7 @@ public class GameHUDController : MonoBehaviour
     private void HandleGameOver()
     {
         HideIntersectionWarning();
+        HidePoliceDangerOverlay();
         _mainMenuOverlay?.AddToClassList(HiddenClass);
         _pauseOverlay?.AddToClassList(HiddenClass);
         _level2Panel?.AddToClassList(HiddenClass);
@@ -633,6 +649,31 @@ public class GameHUDController : MonoBehaviour
                 ? $"A {distanceMeters:F0} M — PREPARA EL FRENO TÁCTICO"
                 : "PREPARA EL FRENO TÁCTICO";
         }
+    }
+
+    private void HandlePoliceDangerWarning(float duration)
+    {
+        if (_policeDangerOverlay == null)
+        {
+            return;
+        }
+
+        if (_gameManager != null && (_gameManager.IsInMainMenu || _gameManager.IsGameOver))
+        {
+            return;
+        }
+
+        _policeDangerDuration = Mathf.Max(0.1f, duration);
+        _policeDangerTimer = _policeDangerDuration;
+        _policeDangerOverlay.RemoveFromClassList(HiddenClass);
+        _policeDangerOverlay.style.opacity = 1f;
+
+        if (_policeDangerLabel != null)
+        {
+            _policeDangerLabel.text = "¡DISPARO!";
+        }
+
+        UpdatePoliceDangerBadgePosition();
     }
 
     private void HandleBrakingStateChanged(bool isBraking)
@@ -783,6 +824,7 @@ public class GameHUDController : MonoBehaviour
         {
             _topBar?.AddToClassList(HiddenClass);
             _abilitiesContainer?.AddToClassList(HiddenClass);
+            HidePoliceDangerOverlay();
         }
     }
 
@@ -1007,6 +1049,58 @@ public class GameHUDController : MonoBehaviour
         {
             _damageFlashOverlay.style.opacity = 0f;
             _damageFlashOverlay.AddToClassList(HiddenClass);
+        }
+    }
+
+    private void UpdatePoliceDangerOverlay()
+    {
+        if (_policeDangerTimer <= 0f || _policeDangerOverlay == null)
+        {
+            return;
+        }
+
+        _policeDangerTimer -= Time.deltaTime;
+        if (_policeDangerTimer <= 0f)
+        {
+            HidePoliceDangerOverlay();
+            return;
+        }
+
+        float elapsed = Mathf.Max(0f, _policeDangerDuration - _policeDangerTimer);
+        float pulse = 0.5f + 0.5f * Mathf.Sin(elapsed * 28f);
+        _policeDangerOverlay.style.opacity = Mathf.Lerp(0.55f, 1.0f, pulse);
+        UpdatePoliceDangerBadgePosition();
+    }
+
+    private void UpdatePoliceDangerBadgePosition()
+    {
+        if (_policeDangerBadge == null)
+        {
+            return;
+        }
+
+        bool bannerVisible = _intersectionWarningTimer > 0f
+            && _intersectionWarningBanner != null
+            && !_intersectionWarningBanner.ClassListContains(HiddenClass);
+
+        if (bannerVisible)
+        {
+            _policeDangerBadge.AddToClassList(PoliceDangerBadgeBelowBannerClass);
+        }
+        else
+        {
+            _policeDangerBadge.RemoveFromClassList(PoliceDangerBadgeBelowBannerClass);
+        }
+    }
+
+    private void HidePoliceDangerOverlay()
+    {
+        _policeDangerTimer = 0f;
+        _policeDangerDuration = 0f;
+        if (_policeDangerOverlay != null)
+        {
+            _policeDangerOverlay.style.opacity = 0f;
+            _policeDangerOverlay.AddToClassList(HiddenClass);
         }
     }
 

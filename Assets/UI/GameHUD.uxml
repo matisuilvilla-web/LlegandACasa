@@ -101,6 +101,17 @@
         <!-- Overlay Destello Rojo de Daño — oculto por defecto -->
         <ui:VisualElement name="damage-flash" class="damage-flash hidden" picking-mode="Ignore" />
 
+        <!-- Overlay Alerta Táctica de Disparo Policial — marco/viñeta perimetral + etiqueta compacta superior (oculto por defecto) -->
+        <ui:VisualElement name="police-danger-overlay" class="police-danger-overlay hidden" picking-mode="Ignore">
+            <ui:VisualElement class="police-danger-corner police-danger-corner--tl" picking-mode="Ignore" />
+            <ui:VisualElement class="police-danger-corner police-danger-corner--tr" picking-mode="Ignore" />
+            <ui:VisualElement class="police-danger-corner police-danger-corner--bl" picking-mode="Ignore" />
+            <ui:VisualElement class="police-danger-corner police-danger-corner--br" picking-mode="Ignore" />
+            <ui:VisualElement name="police-danger-badge" class="police-danger-badge" picking-mode="Ignore">
+                <ui:Label name="police-danger-label" text="¡DISPARO!" class="police-danger-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Overlay Menú Principal — estilo ventana metálica oscura "Warning" -->
         <ui:VisualElement name="main-menu-overlay" class="modal-overlay main-menu-overlay">
             <ui:VisualElement name="main-menu-card" class="modal-card main-menu-card">

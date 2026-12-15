@@ -43,6 +43,7 @@ public class GameManager : MonoBehaviour
     public event Action OnVictoryReached;
     public event Action OnGameOver;
     public event Action<float> OnIntersectionWarning;
+    public event Action<float> OnPoliceDangerWarning;
 
     private void Awake()
     {
@@ -209,6 +210,19 @@ public class GameManager : MonoBehaviour
 
         OnIntersectionWarning?.Invoke(distanceMeters);
         Debug.Log($"[GameManager] Aviso anticipado de intersección a {distanceMeters:F1} m.");
+    }
+
+    // Emite la alerta táctica de peligro cuando un Carabinero fija disparo predictivo
+    public void TriggerPoliceDangerWarning(float duration)
+    {
+        if (IsGameOver || IsInMainMenu)
+        {
+            return;
+        }
+
+        float safeDuration = Mathf.Max(0.1f, duration);
+        OnPoliceDangerWarning?.Invoke(safeDuration);
+        Debug.Log($"[GameManager] Alerta táctica de disparo policial activada ({safeDuration:F2} s).");
     }
 
     private void HandlePlayerDied()
