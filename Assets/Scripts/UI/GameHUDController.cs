@@ -33,6 +33,9 @@ public class GameHUDController : MonoBehaviour
     private const string AbilityBarActiveClass = "ability-bar-fill--active";
     private const string AbilityBarCooldownClass = "ability-bar-fill--cooldown";
 
+    private const string AmmoSlotFilledClass = "ammo-slot--filled";
+    private const string AmmoSlotEmptyClass = "ammo-slot--empty";
+
     private static readonly NumberFormatInfo ClpNumberFormat = new NumberFormatInfo
     {
         NumberGroupSeparator = ".",
@@ -83,6 +86,7 @@ public class GameHUDController : MonoBehaviour
     private VisualElement _shootCard;
     private Label _shootStatusLabel;
     private VisualElement _shootBarFill;
+    private readonly VisualElement[] _ammoSlots = new VisualElement[4];
 
     private VisualElement _damageFlashOverlay;
 
@@ -116,6 +120,7 @@ public class GameHUDController : MonoBehaviour
     private int _lastKnownMoney;
     private float _brakeActiveRemaining;
     private float _brakeCooldownTotal;
+    private float _shootDeniedFlashTimer;
     private bool _isSubscribed;
     private bool _callbacksBound;
 
@@ -151,6 +156,7 @@ public class GameHUDController : MonoBehaviour
         UpdateDamageFlash();
         UpdateMoneyDeltaAnimation();
         UpdateActiveBrakeBar();
+        UpdateShootAmmoBar();
     }
 
     private void ResolveReferences()
@@ -226,6 +232,10 @@ public class GameHUDController : MonoBehaviour
         _shootCard = root.Q<VisualElement>("shoot-card");
         _shootStatusLabel = root.Q<Label>("shoot-status-label");
         _shootBarFill = root.Q<VisualElement>("shoot-bar-fill");
+        _ammoSlots[0] = root.Q<VisualElement>("ammo-slot-0");
+        _ammoSlots[1] = root.Q<VisualElement>("ammo-slot-1");
+        _ammoSlots[2] = root.Q<VisualElement>("ammo-slot-2");
+        _ammoSlots[3] = root.Q<VisualElement>("ammo-slot-3");
 
         _damageFlashOverlay = root.Q<VisualElement>("damage-flash");
 
@@ -394,6 +404,8 @@ public class GameHUDController : MonoBehaviour
         if (_playerCombat != null)
         {
             _playerCombat.OnShootCooldownChanged += HandleShootCooldownChanged;
+            _playerCombat.OnAmmoChanged += HandleAmmoChanged;
+            _playerCombat.OnShootDenied += HandleShootDenied;
         }
 
         _isSubscribed = true;
@@ -430,6 +442,8 @@ public class GameHUDController : MonoBehaviour
         if (_playerCombat != null)
         {
             _playerCombat.OnShootCooldownChanged -= HandleShootCooldownChanged;
+            _playerCombat.OnAmmoChanged -= HandleAmmoChanged;
+            _playerCombat.OnShootDenied -= HandleShootDenied;
         }
 
         _isSubscribed = false;
@@ -474,14 +488,7 @@ public class GameHUDController : MonoBehaviour
             SetBrakeReadyVisual();
         }
 
-        if (_playerCombat != null && _playerCombat.IsShootOnCooldown)
-        {
-            HandleShootCooldownChanged(_playerCombat.ShootCooldownRemaining, _playerCombat.ShootCooldownDuration);
-        }
-        else
-        {
-            SetShootReadyVisual();
-        }
+        RefreshShootAmmoView();
 
         HideIntersectionWarning();
 
@@ -692,32 +699,18 @@ public class GameHUDController : MonoBehaviour
 
     private void HandleShootCooldownChanged(float remainingSeconds, float totalDuration)
     {
-        if (remainingSeconds <= 0.01f)
-        {
-            SetShootReadyVisual();
-            return;
-        }
+        RefreshShootAmmoView();
+    }
 
-        float safeDuration = Mathf.Max(0.05f, totalDuration);
-        float fillPercent = (1f - Mathf.Clamp01(remainingSeconds / safeDuration)) * 100f;
+    private void HandleAmmoChanged(int currentAmmo, int maxAmmo)
+    {
+        RefreshShootAmmoView();
+    }
 
-        ApplyAbilityStateClasses(
-            _shootCard,
-            _shootStatusLabel,
-            _shootBarFill,
-            AbilityCardCooldownClass,
-            AbilityStatusCooldownClass,
-            AbilityBarCooldownClass);
-
-        if (_shootStatusLabel != null)
-        {
-            _shootStatusLabel.text = remainingSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "s";
-        }
-
-        if (_shootBarFill != null)
-        {
-            _shootBarFill.style.width = Length.Percent(fillPercent);
-        }
+    private void HandleShootDenied()
+    {
+        _shootDeniedFlashTimer = 0.22f;
+        RefreshShootAmmoView();
     }
 
     // --- Botones y Controles Interactivos ---
@@ -1072,24 +1065,107 @@ public class GameHUDController : MonoBehaviour
         }
     }
 
-    private void SetShootReadyVisual()
+    private void UpdateShootAmmoBar()
     {
-        ApplyAbilityStateClasses(
-            _shootCard,
-            _shootStatusLabel,
-            _shootBarFill,
-            AbilityCardReadyClass,
-            AbilityStatusReadyClass,
-            AbilityBarReadyClass);
+        if (_shootDeniedFlashTimer > 0f)
+        {
+            _shootDeniedFlashTimer = Mathf.Max(0f, _shootDeniedFlashTimer - Time.deltaTime);
+            if (_shootCard != null)
+            {
+                float pulse = _shootDeniedFlashTimer > 0f ? 1.04f : 1f;
+                _shootCard.style.scale = new Scale(new Vector2(pulse, pulse));
+            }
+        }
+
+        if (_playerCombat == null)
+        {
+            return;
+        }
+
+        if (_playerCombat.CurrentAmmo < _playerCombat.MaxAmmo || _playerCombat.IsShootOnCooldown)
+        {
+            RefreshShootAmmoView();
+        }
+    }
+
+    private void RefreshShootAmmoView()
+    {
+        int maxAmmo = _playerCombat != null ? _playerCombat.MaxAmmo : 4;
+        int currentAmmo = _playerCombat != null ? _playerCombat.CurrentAmmo : maxAmmo;
+        int clampedAmmo = Mathf.Clamp(currentAmmo, 0, Mathf.Max(1, maxAmmo));
+
+        for (int i = 0; i < _ammoSlots.Length; i++)
+        {
+            VisualElement slot = _ammoSlots[i];
+            if (slot == null)
+            {
+                continue;
+            }
+
+            slot.RemoveFromClassList(AmmoSlotFilledClass);
+            slot.RemoveFromClassList(AmmoSlotEmptyClass);
+            slot.AddToClassList(i < clampedAmmo ? AmmoSlotFilledClass : AmmoSlotEmptyClass);
+        }
 
         if (_shootStatusLabel != null)
         {
-            _shootStatusLabel.text = "LISTO";
+            _shootStatusLabel.text = $"{clampedAmmo} / {maxAmmo}";
+        }
+
+        bool isDeniedFlash = _shootDeniedFlashTimer > 0f;
+        bool isEmpty = clampedAmmo <= 0;
+        bool isOnCooldown = _playerCombat != null && _playerCombat.IsShootOnCooldown;
+        bool isRecharging = clampedAmmo < maxAmmo;
+
+        if (isEmpty || isDeniedFlash)
+        {
+            ApplyAbilityStateClasses(
+                _shootCard,
+                _shootStatusLabel,
+                _shootBarFill,
+                AbilityCardCooldownClass,
+                AbilityStatusCooldownClass,
+                AbilityBarCooldownClass);
+        }
+        else if (isOnCooldown)
+        {
+            ApplyAbilityStateClasses(
+                _shootCard,
+                _shootStatusLabel,
+                _shootBarFill,
+                AbilityCardCooldownClass,
+                AbilityStatusReadyClass,
+                AbilityBarCooldownClass);
+        }
+        else
+        {
+            ApplyAbilityStateClasses(
+                _shootCard,
+                _shootStatusLabel,
+                _shootBarFill,
+                AbilityCardReadyClass,
+                AbilityStatusReadyClass,
+                AbilityBarReadyClass);
         }
 
         if (_shootBarFill != null)
         {
-            _shootBarFill.style.width = Length.Percent(100f);
+            float fillPercent;
+            if (isRecharging && _playerCombat != null)
+            {
+                fillPercent = _playerCombat.AmmoRechargeProgress * 100f;
+            }
+            else if (isOnCooldown && _playerCombat != null)
+            {
+                float safeDuration = Mathf.Max(0.05f, _playerCombat.ShootCooldownDuration);
+                fillPercent = (1f - Mathf.Clamp01(_playerCombat.ShootCooldownRemaining / safeDuration)) * 100f;
+            }
+            else
+            {
+                fillPercent = 100f;
+            }
+
+            _shootBarFill.style.width = Length.Percent(fillPercent);
         }
     }
 

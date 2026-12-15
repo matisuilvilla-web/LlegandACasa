@@ -1975,6 +1975,7 @@ MonoBehaviour:
   _isInstantKill: 0
   _ignoresWhenJumping: 0
   _moneyStealOnHit: 5000
+  _damageIfBroke: 1
   _knockbackOnHit: 1
   _knockbackDuration: 0.6
   _knockbackHorizontalSpeed: 14

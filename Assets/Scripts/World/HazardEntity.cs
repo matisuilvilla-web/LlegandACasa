@@ -17,6 +17,9 @@ public class HazardEntity : MonoBehaviour, IDestructibleTarget, IPoolableEntity
     // Cantidad de dinero (CLP) robado al jugador tras impactar (ej. Motochorro)
     [SerializeField] private int _moneyStealOnHit;
 
+    // Si es true y el jugador tiene $0 CLP al chocar, descuenta 1 vida en lugar de robar dinero
+    [SerializeField] private bool _damageIfBroke = false;
+
     [Header("Hit Knockback Simulation")]
     // Si es true, el obstáculo sale despedido y girando al impactar con el jugador
     [SerializeField] private bool _knockbackOnHit = true;
@@ -54,10 +57,14 @@ public class HazardEntity : MonoBehaviour, IDestructibleTarget, IPoolableEntity
     // Evento emitido al neutralizar esta entidad (por ejemplo, con un proyectil)
     public event Action<HazardEntity> OnNeutralized;
 
+    // Evento emitido cuando esta entidad impacta efectivamente al jugador
+    public event Action<HazardEntity> OnHitPlayerTriggered;
+
     public int DamageAmount => _damageAmount;
     public bool IsInstantKill => _isInstantKill;
     public bool IgnoresWhenJumping => _ignoresWhenJumping;
     public int MoneyStealOnHit => _moneyStealOnHit;
+    public bool DamageIfBroke => _damageIfBroke;
     public bool KnockbackOnHit => _knockbackOnHit;
     public bool IsKnockedBack => _isKnockedBack;
 
@@ -90,6 +97,8 @@ public class HazardEntity : MonoBehaviour, IDestructibleTarget, IPoolableEntity
     // Reacciona al impacto con el jugador; si tiene knockback, desactiva colisiones y lo lanza girando
     public virtual void OnHitPlayer()
     {
+        OnHitPlayerTriggered?.Invoke(this);
+
         if (!_knockbackOnHit || _isKnockedBack)
         {
             return;

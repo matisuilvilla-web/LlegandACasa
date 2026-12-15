@@ -16,8 +16,10 @@ public class PlayerConfigSO : ScriptableObject
     [SerializeField] private float _laneChangeSpeed = 15f;
 
     [Header("World Speed & Braking")]
-    // Velocidad crucero base del mundo hacia -Z
+    // Velocidad crucero base del mundo hacia -Z (en $0 CLP)
     [SerializeField] private float _baseWorldSpeed = 20f;
+    // Velocidad base máxima al acercarse a la meta de $50.000 CLP
+    [SerializeField] private float _maxWorldSpeed = 26f;
     // Desaceleración aplicada durante el freno táctico
     [SerializeField] private float _brakeDeceleration = 45f;
     // Aceleración suave al terminar el freno hasta recuperar la velocidad base
@@ -45,6 +47,7 @@ public class PlayerConfigSO : ScriptableObject
     public float[] Phase2Lanes => _phase2Lanes;
     public float LaneChangeSpeed => _laneChangeSpeed;
     public float BaseWorldSpeed => _baseWorldSpeed;
+    public float MaxWorldSpeed => _maxWorldSpeed;
     public float BrakeDeceleration => _brakeDeceleration;
     public float AccelerationAfterBrake => _accelerationAfterBrake;
     public float BrakeSpeedMultiplier => _brakeSpeedMultiplier;

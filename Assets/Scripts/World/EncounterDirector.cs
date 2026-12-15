@@ -18,7 +18,7 @@ public class EncounterDirector : MonoBehaviour
     [SerializeField] private ProgressionConfigSO _progressionConfig;
 
     [Header("Level 1 Pattern Prefabs")]
-    [SerializeField] private EncounterPattern[] _patternPrefabs = new EncounterPattern[4];
+    [SerializeField] private EncounterPattern[] _patternPrefabs = new EncounterPattern[5];
     [SerializeField] private int _poolInstancesPerPattern = 2;
 
     [Header("Pacing Configuration")]
@@ -32,11 +32,11 @@ public class EncounterDirector : MonoBehaviour
     [SerializeField] private int _intersectionWarningLeadChunks = 2;
 
     [Header("Debug Tools")]
-    // -1 = aleatorio sin repetir el mismo índice dos veces seguidas; 0..3 = fuerza ese patrón
+    // -1 = aleatorio sin repetir el mismo índice dos veces seguidas; 0..4 = fuerza ese patrón
     [SerializeField] private int _debugForcePatternIndex = -1;
 
     private Queue<EncounterPattern>[] _patternPools;
-    private readonly List<int> _candidateIndices = new List<int>(4);
+    private readonly List<int> _candidateIndices = new List<int>(5);
     private bool _poolsInitialized;
 
     private int _spawnedInitialChunksCount;

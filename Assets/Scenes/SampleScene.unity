@@ -189,6 +189,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldSpeedController
   _playerConfig: {fileID: 11400000, guid: 4de84fa8b8855634aaa08c80435e9fcb, type: 2}
+  _progressionConfig: {fileID: 11400000, guid: 9be2bf8aaad2d0b41b18f568e394ea48, type: 2}
+  _gameManager: {fileID: 4889421}
 --- !u!4 &4889423
 Transform:
   m_ObjectHideFlags: 0
@@ -224,6 +226,7 @@ MonoBehaviour:
   - {fileID: 7535816797304063544, guid: b652ae2565129aa429f70ccc2d8a43c3, type: 3}
   - {fileID: 935039424508430355, guid: 3253d8ed6d5e24c4fafc8d3ca59ad0ef, type: 3}
   - {fileID: 4241073989371577523, guid: ae8ad0a9b6f76e944b4a81a9b60af563, type: 3}
+  - {fileID: 9199560107620771102, guid: 9befe67618271e44fbe3197396782b04, type: 3}
   _poolInstancesPerPattern: 2
   _warmupEmptyChunks: 2
   _normalChunksPerIntersection: 4

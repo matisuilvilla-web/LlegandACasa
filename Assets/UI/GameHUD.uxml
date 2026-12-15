@@ -81,7 +81,15 @@
                             <ui:Label text="DISPARO" class="ability-title" picking-mode="Ignore" />
                             <ui:Label text="F / CLIC" class="keycap-badge" picking-mode="Ignore" />
                         </ui:VisualElement>
-                        <ui:Label name="shoot-status-label" text="LISTO" class="ability-status-label ability-status--ready" picking-mode="Ignore" />
+                        <ui:VisualElement class="ammo-status-row" picking-mode="Ignore">
+                            <ui:VisualElement name="ammo-slots-row" class="ammo-slots-row" picking-mode="Ignore">
+                                <ui:VisualElement name="ammo-slot-0" class="ammo-slot ammo-slot--filled" picking-mode="Ignore" />
+                                <ui:VisualElement name="ammo-slot-1" class="ammo-slot ammo-slot--filled" picking-mode="Ignore" />
+                                <ui:VisualElement name="ammo-slot-2" class="ammo-slot ammo-slot--filled" picking-mode="Ignore" />
+                                <ui:VisualElement name="ammo-slot-3" class="ammo-slot ammo-slot-last ammo-slot--filled" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="shoot-status-label" text="4 / 4" class="ability-status-label ammo-count-label ability-status--ready" picking-mode="Ignore" />
+                        </ui:VisualElement>
                         <ui:VisualElement class="ability-bar-track" picking-mode="Ignore">
                             <ui:VisualElement name="shoot-bar-fill" class="ability-bar-fill ability-bar-fill--ready" picking-mode="Ignore" />
                         </ui:VisualElement>

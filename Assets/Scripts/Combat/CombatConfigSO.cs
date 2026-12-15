@@ -18,6 +18,12 @@ public class CombatConfigSO : ScriptableObject
     // Cantidad de proyectiles pre-instanciados en el Object Pool
     [SerializeField] private int _projectilePoolSize = 6;
 
+    [Header("Ammo Configuration")]
+    // Capacidad máxima del cargador del jugador
+    [SerializeField] private int _maxAmmo = 4;
+    // Intervalo en segundos para recargar pasivamente 1 bala
+    [SerializeField] private float _ammoRechargeInterval = 3.5f;
+
     [Header("Motochorro Balance")]
     // Dinero (CLP) robado por defecto al recibir impacto de un motochorro
     [SerializeField] private int _defaultMotochorroSteal = 5000;
@@ -29,6 +35,8 @@ public class CombatConfigSO : ScriptableObject
     public float ProjectileSpeed => _projectileSpeed;
     public float ProjectileRange => _projectileRange;
     public int ProjectilePoolSize => _projectilePoolSize;
+    public int MaxAmmo => _maxAmmo;
+    public float AmmoRechargeInterval => _ammoRechargeInterval;
     public int DefaultMotochorroSteal => _defaultMotochorroSteal;
     public int DefaultMotochorroKillReward => _defaultMotochorroKillReward;
 }

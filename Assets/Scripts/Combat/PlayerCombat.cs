@@ -14,6 +14,23 @@ public class PlayerCombat : MonoBehaviour
 
     private readonly Queue<PlayerProjectile> _projectilePool = new Queue<PlayerProjectile>();
     private Transform _poolContainer;
+    private float _ammoRechargeTimer;
+
+    // Munición actual disponible en el cargador
+    public int CurrentAmmo { get; private set; }
+
+    // Capacidad máxima del cargador según CombatConfigSO
+    public int MaxAmmo => _combatConfig != null && _combatConfig.MaxAmmo > 0 ? _combatConfig.MaxAmmo : 4;
+
+    // Intervalo de recarga pasiva (segundos por bala) según CombatConfigSO
+    public float AmmoRechargeInterval => _combatConfig != null && _combatConfig.AmmoRechargeInterval > 0f
+        ? _combatConfig.AmmoRechargeInterval
+        : 3.5f;
+
+    // Progreso normalizado (0..1) hacia la siguiente bala recargada pasivamente
+    public float AmmoRechargeProgress => CurrentAmmo >= MaxAmmo
+        ? 1f
+        : Mathf.Clamp01(_ammoRechargeTimer / Mathf.Max(0.01f, AmmoRechargeInterval));
 
     // Tiempo restante de enfriamiento del disparo en segundos
     public float ShootCooldownRemaining { get; private set; }
@@ -30,6 +47,12 @@ public class PlayerCombat : MonoBehaviour
     // Evento desacoplado de enfriamiento de disparo (restante, duración total)
     public event Action<float, float> OnShootCooldownChanged;
 
+    // Evento desacoplado de cambio de munición (actual, máxima)
+    public event Action<int, int> OnAmmoChanged;
+
+    // Evento desacoplado cuando el jugador intenta disparar sin balas o en cooldown
+    public event Action OnShootDenied;
+
     private void Awake()
     {
         if (_playerController == null)
@@ -41,6 +64,9 @@ public class PlayerCombat : MonoBehaviour
         {
             _gameManager = FindFirstObjectByType<GameManager>();
         }
+
+        CurrentAmmo = MaxAmmo;
+        _ammoRechargeTimer = 0f;
 
         PrewarmPool();
     }
@@ -71,16 +97,16 @@ public class PlayerCombat : MonoBehaviour
 
     private void Update()
     {
-        if (ShootCooldownRemaining <= 0f)
+        if (ShootCooldownRemaining > 0f)
         {
-            return;
+            ShootCooldownRemaining = Mathf.Max(0f, ShootCooldownRemaining - Time.deltaTime);
+            OnShootCooldownChanged?.Invoke(ShootCooldownRemaining, ShootCooldownDuration);
         }
 
-        ShootCooldownRemaining = Mathf.Max(0f, ShootCooldownRemaining - Time.deltaTime);
-        OnShootCooldownChanged?.Invoke(ShootCooldownRemaining, ShootCooldownDuration);
+        UpdateAmmoPassiveRecharge();
     }
 
-    // Intenta disparar un proyectil del pool validando cooldown y disponibilidad
+    // Intenta disparar un proyectil del pool validando estado, cooldown y munición
     public bool TryShoot()
     {
         if (_gameManager != null && (_gameManager.IsGameOver || _gameManager.IsInMainMenu || _gameManager.IsPaused))
@@ -88,14 +114,16 @@ public class PlayerCombat : MonoBehaviour
             return false;
         }
 
-        if (IsShootOnCooldown)
+        if (IsShootOnCooldown || CurrentAmmo <= 0)
         {
+            OnShootDenied?.Invoke();
             return false;
         }
 
         if (_projectilePool.Count == 0)
         {
             Debug.LogWarning("[PlayerCombat] No hay proyectiles disponibles en el pool.");
+            OnShootDenied?.Invoke();
             return false;
         }
 
@@ -106,11 +134,46 @@ public class PlayerCombat : MonoBehaviour
         Vector3 spawnPosition = transform.position + _muzzleOffset;
         projectile.Launch(spawnPosition, projectileSpeed, projectileRange, ReturnProjectileToPool);
 
+        CurrentAmmo = Mathf.Max(0, CurrentAmmo - 1);
+        OnAmmoChanged?.Invoke(CurrentAmmo, MaxAmmo);
+
         ShootCooldownRemaining = ShootCooldownDuration;
         OnShootCooldownChanged?.Invoke(ShootCooldownRemaining, ShootCooldownDuration);
 
-        Debug.Log($"[PlayerCombat] Proyectil disparado desde {spawnPosition} (velocidad: {projectileSpeed:F0} m/s, alcance: {projectileRange:F0} m). Pool disponible: {_projectilePool.Count}.");
+        Debug.Log($"[PlayerCombat] Proyectil disparado desde {spawnPosition} (velocidad: {projectileSpeed:F0} m/s, alcance: {projectileRange:F0} m). Munición: {CurrentAmmo}/{MaxAmmo}. Pool disponible: {_projectilePool.Count}.");
         return true;
+    }
+
+    private void UpdateAmmoPassiveRecharge()
+    {
+        if (_gameManager != null && (_gameManager.IsGameOver || _gameManager.IsInMainMenu || _gameManager.IsPaused))
+        {
+            return;
+        }
+
+        int maxAmmo = MaxAmmo;
+        if (CurrentAmmo >= maxAmmo)
+        {
+            _ammoRechargeTimer = 0f;
+            return;
+        }
+
+        float rechargeInterval = Mathf.Max(0.01f, AmmoRechargeInterval);
+        _ammoRechargeTimer += Time.deltaTime;
+
+        if (_ammoRechargeTimer >= rechargeInterval)
+        {
+            _ammoRechargeTimer -= rechargeInterval;
+            CurrentAmmo = Mathf.Min(maxAmmo, CurrentAmmo + 1);
+
+            if (CurrentAmmo >= maxAmmo)
+            {
+                _ammoRechargeTimer = 0f;
+            }
+
+            OnAmmoChanged?.Invoke(CurrentAmmo, maxAmmo);
+            Debug.Log($"[PlayerCombat] Recarga pasiva completada. Munición: {CurrentAmmo}/{maxAmmo}.");
+        }
     }
 
     private void HandleShootRequested()

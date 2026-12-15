@@ -17,5 +17,7 @@ MonoBehaviour:
   _projectileSpeed: 45
   _projectileRange: 30
   _projectilePoolSize: 6
+  _maxAmmo: 4
+  _ammoRechargeInterval: 3.5
   _defaultMotochorroSteal: 5000
   _defaultMotochorroKillReward: 2000

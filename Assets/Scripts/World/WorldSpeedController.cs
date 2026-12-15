@@ -5,11 +5,16 @@ using UnityEngine;
 public class WorldSpeedController : MonoBehaviour
 {
     [SerializeField] private PlayerConfigSO _playerConfig;
+    [SerializeField] private ProgressionConfigSO _progressionConfig;
+    [SerializeField] private GameManager _gameManager;
 
     private float _brakeTimer;
 
     // Velocidad actual del mundo en unidades por segundo
     public float CurrentWorldSpeed { get; private set; }
+
+    // Velocidad base objetivo actual escalada por progreso económico (sin multiplicador de freno)
+    public float CurrentBaseWorldSpeed { get; private set; }
 
     // Indica si el freno táctico está activo
     public bool IsBraking { get; private set; }
@@ -30,9 +35,16 @@ public class WorldSpeedController : MonoBehaviour
 
     private void Awake()
     {
+        if (_gameManager == null)
+        {
+            _gameManager = FindFirstObjectByType<GameManager>();
+        }
+
+        CurrentBaseWorldSpeed = ComputeTargetBaseWorldSpeed();
+
         if (!IsStopped)
         {
-            CurrentWorldSpeed = _playerConfig != null ? _playerConfig.BaseWorldSpeed : 20f;
+            CurrentWorldSpeed = CurrentBaseWorldSpeed;
         }
     }
 
@@ -122,9 +134,25 @@ public class WorldSpeedController : MonoBehaviour
         }
     }
 
+    // Calcula la velocidad base dinámica entre BaseWorldSpeed ($0) y MaxWorldSpeed ($50.000 CLP)
+    public float ComputeTargetBaseWorldSpeed()
+    {
+        float minSpeed = _playerConfig != null ? _playerConfig.BaseWorldSpeed : 20f;
+        float maxSpeed = _playerConfig != null ? Mathf.Max(minSpeed, _playerConfig.MaxWorldSpeed) : 26f;
+        int threshold = _progressionConfig != null && _progressionConfig.ResidentialThreshold > 0
+            ? _progressionConfig.ResidentialThreshold
+            : 50000;
+        int currentMoney = _gameManager != null ? _gameManager.CurrentMoney : 0;
+
+        float progress = Mathf.Clamp01((float)currentMoney / threshold);
+        return Mathf.Lerp(minSpeed, maxSpeed, progress);
+    }
+
     private void UpdateWorldSpeed()
     {
-        float baseSpeed = _playerConfig != null ? _playerConfig.BaseWorldSpeed : 20f;
+        float baseSpeed = ComputeTargetBaseWorldSpeed();
+        CurrentBaseWorldSpeed = baseSpeed;
+
         float brakeMultiplier = _playerConfig != null ? _playerConfig.BrakeSpeedMultiplier : 0.5f;
         float brakeDeceleration = _playerConfig != null ? _playerConfig.BrakeDeceleration : 45f;
         float acceleration = _playerConfig != null ? _playerConfig.AccelerationAfterBrake : 15f;

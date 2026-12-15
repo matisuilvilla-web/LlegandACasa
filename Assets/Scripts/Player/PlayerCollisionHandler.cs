@@ -103,21 +103,41 @@ public class PlayerCollisionHandler : MonoBehaviour
             return true;
         }
 
-        if (hazard.MoneyStealOnHit > 0)
+        if (hazard.DamageIfBroke)
         {
-            _gameManager?.SubtractMoney(hazard.MoneyStealOnHit);
-            Debug.Log($"[PlayerCollisionHandler] HazardEntity '{other.name}' robó ${hazard.MoneyStealOnHit} CLP.");
+            if (_gameManager != null && _gameManager.CurrentMoney > 0)
+            {
+                if (hazard.MoneyStealOnHit > 0)
+                {
+                    int stolenAmount = Mathf.Min(_gameManager.CurrentMoney, hazard.MoneyStealOnHit);
+                    _gameManager.SubtractMoney(hazard.MoneyStealOnHit);
+                    Debug.Log($"[PlayerCollisionHandler] Motochorro '{other.name}' robó ${stolenAmount} CLP (configurado: ${hazard.MoneyStealOnHit} CLP). Saldo restante: ${_gameManager.CurrentMoney} CLP.");
+                }
+            }
+            else
+            {
+                Debug.Log($"[PlayerCollisionHandler] Motochorro '{other.name}' chocó con saldo $0 CLP -> -1 vida.");
+                _playerHealth?.TakeDamage(1);
+            }
         }
+        else
+        {
+            if (hazard.MoneyStealOnHit > 0)
+            {
+                _gameManager?.SubtractMoney(hazard.MoneyStealOnHit);
+                Debug.Log($"[PlayerCollisionHandler] HazardEntity '{other.name}' robó ${hazard.MoneyStealOnHit} CLP.");
+            }
 
-        if (hazard.IsInstantKill)
-        {
-            Debug.Log($"[PlayerCollisionHandler] Impacto fatal con HazardEntity '{other.name}' -> InstantKill.");
-            _playerHealth?.InstantKill();
-        }
-        else if (hazard.DamageAmount > 0)
-        {
-            Debug.Log($"[PlayerCollisionHandler] Impacto con HazardEntity '{other.name}' -> -{hazard.DamageAmount} vida.");
-            _playerHealth?.TakeDamage(hazard.DamageAmount);
+            if (hazard.IsInstantKill)
+            {
+                Debug.Log($"[PlayerCollisionHandler] Impacto fatal con HazardEntity '{other.name}' -> InstantKill.");
+                _playerHealth?.InstantKill();
+            }
+            else if (hazard.DamageAmount > 0)
+            {
+                Debug.Log($"[PlayerCollisionHandler] Impacto con HazardEntity '{other.name}' -> -{hazard.DamageAmount} vida.");
+                _playerHealth?.TakeDamage(hazard.DamageAmount);
+            }
         }
 
         hazard.OnHitPlayer();

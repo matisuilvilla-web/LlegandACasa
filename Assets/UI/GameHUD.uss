@@ -349,7 +349,64 @@
 }
 
 .shoot-card {
-    width: 260px;
+    width: 288px;
+}
+
+.ammo-status-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.ammo-slots-row {
+    flex-direction: row;
+    align-items: center;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_dark.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.38px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.ammo-slot {
+    width: 22px;
+    height: 14px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/progress_blue_small.png");
+    -unity-slice-left: 10;
+    -unity-slice-right: 10;
+    -unity-slice-top: 10;
+    -unity-slice-bottom: 10;
+    -unity-slice-scale: 0.35px;
+    border-width: 0;
+    margin-right: 5px;
+}
+
+.ammo-slot-last {
+    margin-right: 0;
+}
+
+.ammo-slot--filled {
+    background-image: url("project://database/Assets/UI/Sprites/progress_blue_small.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.ammo-slot--empty {
+    background-image: url("project://database/Assets/UI/Sprites/progress_transparent_small.png");
+    -unity-background-image-tint-color: rgba(110, 124, 142, 0.42);
+}
+
+.ammo-count-label {
+    font-size: 18px;
+    margin-bottom: 0;
+    margin-left: 8px;
 }
 
 .ability-card-row {

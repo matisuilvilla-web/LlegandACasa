@@ -368,6 +368,7 @@ public class AudioManager : MonoBehaviour
         if (_playerCombat != null)
         {
             _playerCombat.OnShootCooldownChanged += HandleShootCooldownChanged;
+            _playerCombat.OnShootDenied += HandleShootDenied;
         }
 
         if (_worldSpeedController != null)
@@ -408,6 +409,7 @@ public class AudioManager : MonoBehaviour
         if (_playerCombat != null)
         {
             _playerCombat.OnShootCooldownChanged -= HandleShootCooldownChanged;
+            _playerCombat.OnShootDenied -= HandleShootDenied;
         }
 
         if (_worldSpeedController != null)
@@ -578,6 +580,11 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    private void HandleShootDenied()
+    {
+        PlayCooldownDeny();
+    }
+
     private void HandleBrakingStateChanged(bool isBraking)
     {
         if (isBraking)
@@ -718,7 +725,17 @@ public class AudioManager : MonoBehaviour
     private float GetEngineBasePitch() => _audioConfig != null ? _audioConfig.EngineBasePitch : 1.0f;
     private float GetEngineBrakePitch() => _audioConfig != null ? _audioConfig.EngineBrakePitch : 0.65f;
     private float GetEnginePitchLerpSpeed() => _audioConfig != null && _audioConfig.EnginePitchLerpSpeed > 0f ? _audioConfig.EnginePitchLerpSpeed : 5f;
-    private float GetBaseWorldSpeed() => _playerConfig != null && _playerConfig.BaseWorldSpeed > 0f ? _playerConfig.BaseWorldSpeed : Mathf.Max(1f, _cachedBaseWorldSpeed);
+    private float GetBaseWorldSpeed()
+    {
+        if (_worldSpeedController != null && _worldSpeedController.CurrentBaseWorldSpeed > 0f)
+        {
+            return _worldSpeedController.CurrentBaseWorldSpeed;
+        }
+
+        return _playerConfig != null && _playerConfig.BaseWorldSpeed > 0f
+            ? _playerConfig.BaseWorldSpeed
+            : Mathf.Max(1f, _cachedBaseWorldSpeed);
+    }
 
     // --- Síntesis Procedural de Respaldo (AudioClip.Create) ---
 

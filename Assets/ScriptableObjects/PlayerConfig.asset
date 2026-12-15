@@ -22,6 +22,7 @@ MonoBehaviour:
   - 2
   _laneChangeSpeed: 15
   _baseWorldSpeed: 20
+  _maxWorldSpeed: 26
   _brakeDeceleration: 45
   _accelerationAfterBrake: 15
   _brakeSpeedMultiplier: 0.5
