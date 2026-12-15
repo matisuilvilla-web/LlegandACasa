@@ -241,6 +241,7 @@ GameObject:
   - component: {fileID: 330585545}
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
+  - component: {fileID: 330585548}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -366,6 +367,22 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &330585548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48d39bc368f28ba4e9c0b833955f469d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraShake
+  _playerHealth: {fileID: 1781154737}
+  _basePosition: {x: 0, y: 12.5, z: -11}
+  _duration: 0.22
+  _intensity: 0.35
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -528,9 +545,12 @@ MonoBehaviour:
   _playerHealth: {fileID: 1781154737}
   _worldSpeedController: {fileID: 4889422}
   _playerCombat: {fileID: 1781154739}
+  _audioManager: {fileID: 1535445714}
   _progressionConfig: {fileID: 11400000, guid: 9be2bf8aaad2d0b41b18f568e394ea48, type: 2}
   _playerConfig: {fileID: 11400000, guid: 4de84fa8b8855634aaa08c80435e9fcb, type: 2}
   _intersectionWarningDuration: 3
+  _damageFlashDuration: 0.25
+  _moneyDeltaDuration: 0.8
 --- !u!114 &614246377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1044,6 +1064,7 @@ GameObject:
   - component: {fileID: 1781154737}
   - component: {fileID: 1781154739}
   - component: {fileID: 1781154738}
+  - component: {fileID: 1781154740}
   m_Layer: 0
   m_Name: JugadorPepito
   m_TagString: Player
@@ -1178,6 +1199,24 @@ MonoBehaviour:
   _gameManager: {fileID: 4889421}
   _projectilePrefab: {fileID: 7003962907629352580, guid: ab210388cf9d19b498e955b4381c19a8, type: 3}
   _muzzleOffset: {x: 0, y: 0.9, z: 2.2}
+--- !u!114 &1781154740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1781154729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd635ede9044be644b71af11515f51e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHitFeedback
+  _playerHealth: {fileID: 1781154737}
+  _combatConfig: {fileID: 11400000, guid: 597f16870e368604ba60f4287036aefc, type: 2}
+  _visualModel: {fileID: 1331762688}
+  _blinkInterval: 0.08
+  _tiltDuration: 0.18
+  _tiltAngleZ: 14
 --- !u!1 &1932204425
 GameObject:
   m_ObjectHideFlags: 0

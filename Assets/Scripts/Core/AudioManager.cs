@@ -36,9 +36,15 @@ public class AudioManager : MonoBehaviour
     private AudioClip _resolvedSfxIntersectionWarning;
     private AudioClip _resolvedSfxGameOver;
     private AudioClip _resolvedSfxLevelComplete;
+    private AudioClip _resolvedSfxCooldownDeny;
+    private AudioClip _resolvedSfxHorn;
+    private AudioClip _resolvedSfxPoliceSiren;
 
     private bool _isSubscribed;
+    private bool _isInMainMenu = true;
+    private bool _isPaused;
     private bool _isGameOver;
+    private float _runtimeMasterVolume = 1f;
     private int _lastMoney;
     private int _lastHealth;
     private float _lastShootCooldownRemaining;
@@ -47,12 +53,14 @@ public class AudioManager : MonoBehaviour
     public AudioSource MusicSource => _musicSource;
     public AudioSource EngineSource => _engineSource;
     public AudioSource SfxSource => _sfxSource;
+    public float MasterVolume => _runtimeMasterVolume;
     public bool IsInitialized { get; private set; }
     public string LastPlayedSfxName { get; private set; }
     public int PlayedSfxCount { get; private set; }
 
     private void Awake()
     {
+        _runtimeMasterVolume = _audioConfig != null ? Mathf.Clamp01(_audioConfig.MasterVolume) : 1f;
         ResolveReferences();
         EnsureAudioSources();
         ResolveAudioClips();
@@ -212,6 +220,10 @@ public class AudioManager : MonoBehaviour
             _audioConfig != null ? _audioConfig.SfxLevelComplete : null,
             useFallback,
             CreateProceduralLevelComplete);
+
+        _resolvedSfxCooldownDeny = _audioConfig != null ? _audioConfig.SfxCooldownDeny : null;
+        _resolvedSfxHorn = _audioConfig != null ? _audioConfig.SfxHorn : null;
+        _resolvedSfxPoliceSiren = _audioConfig != null ? _audioConfig.SfxPoliceSiren : null;
     }
 
     private AudioClip ResolveOrSynthesize(AudioClip configuredClip, bool useFallback, System.Func<AudioClip> factory)
@@ -238,6 +250,8 @@ public class AudioManager : MonoBehaviour
     private void SyncInitialState()
     {
         _lastMoney = _gameManager != null ? _gameManager.CurrentMoney : 0;
+        _isInMainMenu = _gameManager != null && _gameManager.IsInMainMenu;
+        _isPaused = _gameManager != null && _gameManager.IsPaused;
         _isGameOver = _gameManager != null && _gameManager.IsGameOver;
 
         if (_playerHealth != null)
@@ -266,15 +280,27 @@ public class AudioManager : MonoBehaviour
     private void InitializeLoopingLayers()
     {
         float masterVolume = GetMasterVolume();
+        bool shouldSilenceAndStop = _isInMainMenu || _isGameOver;
 
         if (_musicSource != null)
         {
             _musicSource.loop = true;
             _musicSource.clip = _resolvedBgmLevel1;
             _musicSource.pitch = 1f;
-            _musicSource.volume = _isGameOver ? 0f : masterVolume * GetMusicVolume();
+            _musicSource.volume = shouldSilenceAndStop ? 0f : masterVolume * GetMusicVolume();
 
-            if (!_isGameOver && _musicSource.clip != null && !_musicSource.isPlaying)
+            if (shouldSilenceAndStop)
+            {
+                if (_musicSource.isPlaying)
+                {
+                    _musicSource.Stop();
+                }
+            }
+            else if (_isPaused)
+            {
+                _musicSource.Pause();
+            }
+            else if (_musicSource.clip != null && !_musicSource.isPlaying)
             {
                 _musicSource.Play();
             }
@@ -285,9 +311,20 @@ public class AudioManager : MonoBehaviour
             _engineSource.loop = true;
             _engineSource.clip = _resolvedEngineLoop;
             _engineSource.pitch = _isGameOver ? GameOverEngineMinPitch : GetEngineBasePitch();
-            _engineSource.volume = _isGameOver ? 0f : masterVolume * GetEngineVolume();
+            _engineSource.volume = shouldSilenceAndStop ? 0f : masterVolume * GetEngineVolume();
 
-            if (!_isGameOver && _engineSource.clip != null && !_engineSource.isPlaying)
+            if (shouldSilenceAndStop)
+            {
+                if (_engineSource.isPlaying)
+                {
+                    _engineSource.Stop();
+                }
+            }
+            else if (_isPaused)
+            {
+                _engineSource.Pause();
+            }
+            else if (_engineSource.clip != null && !_engineSource.isPlaying)
             {
                 _engineSource.Play();
             }
@@ -310,6 +347,8 @@ public class AudioManager : MonoBehaviour
 
         if (_gameManager != null)
         {
+            _gameManager.OnGameStarted += HandleGameStarted;
+            _gameManager.OnPauseStateChanged += HandlePauseStateChanged;
             _gameManager.OnMoneyChanged += HandleMoneyChanged;
             _gameManager.OnIntersectionWarning += HandleIntersectionWarning;
             _gameManager.OnGameOver += HandleGameOver;
@@ -348,6 +387,8 @@ public class AudioManager : MonoBehaviour
 
         if (_gameManager != null)
         {
+            _gameManager.OnGameStarted -= HandleGameStarted;
+            _gameManager.OnPauseStateChanged -= HandlePauseStateChanged;
             _gameManager.OnMoneyChanged -= HandleMoneyChanged;
             _gameManager.OnIntersectionWarning -= HandleIntersectionWarning;
             _gameManager.OnGameOver -= HandleGameOver;
@@ -377,7 +418,104 @@ public class AudioManager : MonoBehaviour
         _isSubscribed = false;
     }
 
+    // --- Control Público de Volumen y SFX Opcionales ---
+
+    // Ajusta el volumen maestro en runtime (enlazado al slider de Menú y Pausa)
+    public void SetMasterVolume(float volume)
+    {
+        _runtimeMasterVolume = Mathf.Clamp01(volume);
+
+        if (_isGameOver)
+        {
+            return;
+        }
+
+        if (!_isInMainMenu)
+        {
+            if (_musicSource != null)
+            {
+                _musicSource.volume = _runtimeMasterVolume * GetMusicVolume();
+            }
+
+            if (_engineSource != null)
+            {
+                _engineSource.volume = _runtimeMasterVolume * GetEngineVolume();
+            }
+        }
+    }
+
+    // Reproduce el SFX de acción denegada por cooldown (opcional)
+    public void PlayCooldownDeny()
+    {
+        PlaySfx(_resolvedSfxCooldownDeny);
+    }
+
+    // Reproduce la bocina de vehículo (opcional)
+    public void PlayHorn()
+    {
+        PlaySfx(_resolvedSfxHorn);
+    }
+
+    // Reproduce la sirena policial de Carabineros (preparado para Etapa 4.3)
+    public void PlayPoliceSiren()
+    {
+        PlaySfx(_resolvedSfxPoliceSiren);
+    }
+
     // --- Manejadores de Eventos Desacoplados ---
+
+    private void HandleGameStarted()
+    {
+        _isInMainMenu = false;
+        _isPaused = false;
+        _isGameOver = false;
+
+        float masterVolume = GetMasterVolume();
+
+        if (_musicSource != null)
+        {
+            _musicSource.loop = true;
+            _musicSource.clip = _resolvedBgmLevel1;
+            _musicSource.pitch = 1f;
+            _musicSource.volume = masterVolume * GetMusicVolume();
+            if (_musicSource.clip != null)
+            {
+                _musicSource.Play();
+            }
+        }
+
+        if (_engineSource != null)
+        {
+            _engineSource.loop = true;
+            _engineSource.clip = _resolvedEngineLoop;
+            _engineSource.pitch = GetEngineBasePitch();
+            _engineSource.volume = masterVolume * GetEngineVolume();
+            if (_engineSource.clip != null)
+            {
+                _engineSource.Play();
+            }
+        }
+    }
+
+    private void HandlePauseStateChanged(bool isPaused)
+    {
+        _isPaused = isPaused;
+
+        if (_isPaused)
+        {
+            _musicSource?.Pause();
+            _engineSource?.Pause();
+            return;
+        }
+
+        if (_isInMainMenu || _isGameOver)
+        {
+            return;
+        }
+
+        _musicSource?.UnPause();
+        _engineSource?.UnPause();
+    }
 
     private void HandleMoneyChanged(int currentMoney)
     {
@@ -410,7 +548,9 @@ public class AudioManager : MonoBehaviour
 
     private void HandleHealthChanged(int currentHealth, int maxHealth)
     {
-        if (currentHealth < _lastHealth)
+        // Regla de 3.ª vida: reproducir daño únicamente mientras siga con vida (currentHealth > 0);
+        // al perder la última vida (currentHealth == 0) suena exclusivamente sfxGameOver sin superponerse.
+        if (currentHealth < _lastHealth && currentHealth > 0)
         {
             PlaySfx(_resolvedSfxDamage);
         }
@@ -463,6 +603,28 @@ public class AudioManager : MonoBehaviour
 
     private void UpdateLoopingLayers(float deltaTime)
     {
+        bool inMainMenu = _isInMainMenu || (_gameManager != null && _gameManager.IsInMainMenu);
+        if (inMainMenu)
+        {
+            if (_musicSource != null && _musicSource.isPlaying)
+            {
+                _musicSource.Stop();
+            }
+
+            if (_engineSource != null && _engineSource.isPlaying)
+            {
+                _engineSource.Stop();
+            }
+
+            return;
+        }
+
+        bool isPaused = _isPaused || (_gameManager != null && _gameManager.IsPaused);
+        if (isPaused)
+        {
+            return;
+        }
+
         float masterVolume = GetMasterVolume();
         float lerpSpeed = GetEnginePitchLerpSpeed();
         float lerpFactor = Mathf.Clamp01(lerpSpeed * deltaTime);
@@ -549,7 +711,7 @@ public class AudioManager : MonoBehaviour
 
     // --- Helpers de Configuración ---
 
-    private float GetMasterVolume() => _audioConfig != null ? _audioConfig.MasterVolume : 1f;
+    private float GetMasterVolume() => _runtimeMasterVolume;
     private float GetMusicVolume() => _audioConfig != null ? _audioConfig.MusicVolume : 0.45f;
     private float GetEngineVolume() => _audioConfig != null ? _audioConfig.EngineVolume : 0.25f;
     private float GetSfxVolume() => _audioConfig != null ? _audioConfig.SfxVolume : 0.75f;

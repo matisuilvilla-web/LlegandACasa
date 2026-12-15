@@ -83,7 +83,7 @@ public class PlayerCombat : MonoBehaviour
     // Intenta disparar un proyectil del pool validando cooldown y disponibilidad
     public bool TryShoot()
     {
-        if (_gameManager != null && _gameManager.IsGameOver)
+        if (_gameManager != null && (_gameManager.IsGameOver || _gameManager.IsInMainMenu || _gameManager.IsPaused))
         {
             return false;
         }

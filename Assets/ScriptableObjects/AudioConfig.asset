@@ -16,16 +16,19 @@ MonoBehaviour:
   _musicVolume: 0.45
   _engineVolume: 0.25
   _sfxVolume: 0.75
-  _bgmLevel1: {fileID: 0}
-  _engineLoop: {fileID: 0}
-  _sfxMoneyPickup: {fileID: 0}
-  _sfxJump: {fileID: 0}
-  _sfxShoot: {fileID: 0}
-  _sfxBrakeActivate: {fileID: 0}
-  _sfxDamage: {fileID: 0}
-  _sfxIntersectionWarning: {fileID: 0}
-  _sfxGameOver: {fileID: 0}
+  _bgmLevel1: {fileID: 8300000, guid: 5555bcb055d928041815c8394997100c, type: 3}
+  _engineLoop: {fileID: 8300000, guid: 8821decb39fb507439d20b28b8f2fe0c, type: 3}
+  _sfxMoneyPickup: {fileID: 8300000, guid: 59a2f517b16d82944b1995d1ddef8240, type: 3}
+  _sfxJump: {fileID: 8300000, guid: 439fc4f0c4764dd48a4bc5000478f239, type: 3}
+  _sfxShoot: {fileID: 8300000, guid: 30f88e240eb82b748ae88334a8a6db7f, type: 3}
+  _sfxBrakeActivate: {fileID: 8300000, guid: 3a544ff66acb95b41a3356af5b381ef7, type: 3}
+  _sfxDamage: {fileID: 8300000, guid: 5f67a7bbdbac82b4d8d74147775263be, type: 3}
+  _sfxIntersectionWarning: {fileID: 8300000, guid: 3ada26f35458b5e4d9dba22a162b62fe, type: 3}
+  _sfxGameOver: {fileID: 8300000, guid: b5232482aa890bc4eb0d99bedea5cef0, type: 3}
   _sfxLevelComplete: {fileID: 0}
+  _sfxCooldownDeny: {fileID: 8300000, guid: 50f09c0e0f0b2db4085815568bf57ea0, type: 3}
+  _sfxHorn: {fileID: 8300000, guid: 795f0593b36798c449cf1a27b52da2f0, type: 3}
+  _sfxPoliceSiren: {fileID: 8300000, guid: ac67b83ad62039c4c8bd093b05abcf82, type: 3}
   _engineBasePitch: 1
   _engineBrakePitch: 0.65
   _enginePitchLerpSpeed: 5

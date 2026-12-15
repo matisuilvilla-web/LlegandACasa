@@ -29,6 +29,9 @@ public class AudioConfigSO : ScriptableObject
     [SerializeField] private AudioClip _sfxIntersectionWarning;
     [SerializeField] private AudioClip _sfxGameOver;
     [SerializeField] private AudioClip _sfxLevelComplete;
+    [SerializeField] private AudioClip _sfxCooldownDeny;
+    [SerializeField] private AudioClip _sfxHorn;
+    [SerializeField] private AudioClip _sfxPoliceSiren;
 
     [Header("Engine Pitch Modulation")]
     // Pitch base del motor a velocidad crucero
@@ -57,6 +60,9 @@ public class AudioConfigSO : ScriptableObject
     public AudioClip SfxIntersectionWarning => _sfxIntersectionWarning;
     public AudioClip SfxGameOver => _sfxGameOver;
     public AudioClip SfxLevelComplete => _sfxLevelComplete;
+    public AudioClip SfxCooldownDeny => _sfxCooldownDeny;
+    public AudioClip SfxHorn => _sfxHorn;
+    public AudioClip SfxPoliceSiren => _sfxPoliceSiren;
 
     public float EngineBasePitch => _engineBasePitch;
     public float EngineBrakePitch => _engineBrakePitch;

@@ -616,3 +616,10 @@ MonoBehaviour:
   _isInstantKill: 0
   _ignoresWhenJumping: 1
   _moneyStealOnHit: 0
+  _knockbackOnHit: 0
+  _knockbackDuration: 0.6
+  _knockbackHorizontalSpeed: 14
+  _knockbackUpwardSpeed: 10
+  _knockbackForwardSpeed: 12
+  _knockbackGravity: 26
+  _knockbackAngularVelocity: {x: 420, y: 540, z: 360}

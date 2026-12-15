@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // Fases de progresión de escenario según el dinero acumulado
 public enum GamePhase
@@ -8,7 +9,7 @@ public enum GamePhase
     ResidentialCondos
 }
 
-// Gestiona el dinero (CLP), la progresión de fases, el estado de Game Over y avisos de intersección
+// Gestiona el menú principal, pausa, dinero (CLP), progresión de fases, Game Over y avisos de intersección
 public class GameManager : MonoBehaviour
 {
     [SerializeField] private ProgressionConfigSO _progressionConfig;
@@ -22,6 +23,12 @@ public class GameManager : MonoBehaviour
     // Fase actual del escenario
     public GamePhase CurrentPhase { get; private set; } = GamePhase.UrbanCenter;
 
+    // Indica si el juego se encuentra en el Menú Principal esperando pulsar JUGAR
+    public bool IsInMainMenu { get; private set; } = true;
+
+    // Indica si la partida está pausada
+    public bool IsPaused { get; private set; }
+
     // Indica si ya se alcanzó la condición de victoria
     public bool IsVictoryReached { get; private set; }
 
@@ -29,6 +36,8 @@ public class GameManager : MonoBehaviour
     public bool IsGameOver { get; private set; }
 
     // Eventos de progresión y estado de partida desacoplados
+    public event Action OnGameStarted;
+    public event Action<bool> OnPauseStateChanged;
     public event Action<int> OnMoneyChanged;
     public event Action<GamePhase> OnPhaseChanged;
     public event Action OnVictoryReached;
@@ -51,6 +60,23 @@ public class GameManager : MonoBehaviour
         {
             _playerController = FindFirstObjectByType<PlayerController>();
         }
+
+        // Arranca siempre en Menú Principal con el mundo visible detenido y controles bloqueados
+        Time.timeScale = 1f;
+        IsInMainMenu = true;
+        IsPaused = false;
+        _worldSpeedController?.StopWorld();
+        _playerController?.SetControlLocked(true);
+    }
+
+    private void Start()
+    {
+        // Reafirma el estado detenido tras el Awake de todos los sistemas
+        if (IsInMainMenu)
+        {
+            _worldSpeedController?.StopWorld();
+            _playerController?.SetControlLocked(true);
+        }
     }
 
     private void OnEnable()
@@ -67,6 +93,63 @@ public class GameManager : MonoBehaviour
         {
             _playerHealth.OnPlayerDied -= HandlePlayerDied;
         }
+    }
+
+    private void OnDestroy()
+    {
+        if (IsPaused)
+        {
+            Time.timeScale = 1f;
+        }
+    }
+
+    private void Update()
+    {
+        if (IsInMainMenu || IsGameOver)
+        {
+            return;
+        }
+
+        // Detección de tecla Escape exclusivamente mediante el New Input System
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            TogglePause();
+        }
+    }
+
+    // Inicia la partida desde el Menú Principal, desbloqueando el movimiento y controles
+    public void StartGame()
+    {
+        if (!IsInMainMenu || IsGameOver)
+        {
+            return;
+        }
+
+        IsInMainMenu = false;
+        IsPaused = false;
+        Time.timeScale = 1f;
+
+        _worldSpeedController?.ResumeWorld();
+        _playerController?.SetControlLocked(false);
+
+        Debug.Log("[GameManager] Partida iniciada desde el Menú Principal.");
+        OnGameStarted?.Invoke();
+    }
+
+    // Alterna el estado de pausa durante la partida activa
+    public void TogglePause()
+    {
+        if (IsInMainMenu || IsGameOver)
+        {
+            return;
+        }
+
+        IsPaused = !IsPaused;
+        Time.timeScale = IsPaused ? 0f : 1f;
+        _playerController?.SetControlLocked(IsPaused);
+
+        Debug.Log(IsPaused ? "[GameManager] Partida pausada (Time.timeScale = 0)." : "[GameManager] Partida reanudada (Time.timeScale = 1).");
+        OnPauseStateChanged?.Invoke(IsPaused);
     }
 
     // Suma dinero (CLP) y evalúa cambios de fase o victoria
@@ -119,7 +202,7 @@ public class GameManager : MonoBehaviour
     // Emite el aviso anticipado de intersección (2-3 chunks antes) para gestionar el cooldown del freno
     public void TriggerIntersectionWarning(float distanceMeters)
     {
-        if (IsGameOver)
+        if (IsGameOver || IsInMainMenu)
         {
             return;
         }
@@ -133,6 +216,13 @@ public class GameManager : MonoBehaviour
         if (IsGameOver)
         {
             return;
+        }
+
+        if (IsPaused)
+        {
+            IsPaused = false;
+            Time.timeScale = 1f;
+            OnPauseStateChanged?.Invoke(false);
         }
 
         IsGameOver = true;

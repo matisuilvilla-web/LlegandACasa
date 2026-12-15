@@ -30,7 +30,10 @@ public class WorldSpeedController : MonoBehaviour
 
     private void Awake()
     {
-        CurrentWorldSpeed = _playerConfig != null ? _playerConfig.BaseWorldSpeed : 20f;
+        if (!IsStopped)
+        {
+            CurrentWorldSpeed = _playerConfig != null ? _playerConfig.BaseWorldSpeed : 20f;
+        }
     }
 
     private void Update()

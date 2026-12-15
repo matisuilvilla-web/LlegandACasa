@@ -66,8 +66,8 @@ public class PlayerCollisionHandler : MonoBehaviour
 
         if (money.IsDeadlyTrap)
         {
-            Debug.Log($"[PlayerCollisionHandler] Billete cebo TRAMPA MORTAL '{other.name}' -> InstantKill.");
-            _playerHealth?.InstantKill();
+            Debug.Log($"[PlayerCollisionHandler] Billete cebo TRAMPA '{other.name}' -> -{money.TrapDamage} vida.");
+            _playerHealth?.TakeDamage(money.TrapDamage);
         }
         else if (money.TrapDamage > 0)
         {

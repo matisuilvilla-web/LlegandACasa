@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-// Controla la interfaz completa del HUD en UI Toolkit suscribiéndose a eventos desacoplados
+// Controla la interfaz completa del HUD, Menú Principal y Pausa en UI Toolkit suscribiéndose a eventos desacoplados
 [RequireComponent(typeof(UIDocument))]
 public class GameHUDController : MonoBehaviour
 {
@@ -18,6 +18,8 @@ public class GameHUDController : MonoBehaviour
     private const string HealthPanelLowClass = "health-panel--low";
 
     private const string ProgressFillCompleteClass = "progress-bar-fill--complete";
+    private const string MoneyDeltaPositiveClass = "money-delta--positive";
+    private const string MoneyDeltaNegativeClass = "money-delta--negative";
 
     private const string AbilityCardReadyClass = "ability-card--ready";
     private const string AbilityCardActiveClass = "ability-card--active";
@@ -45,6 +47,7 @@ public class GameHUDController : MonoBehaviour
     [SerializeField] private PlayerHealth _playerHealth;
     [SerializeField] private WorldSpeedController _worldSpeedController;
     [SerializeField] private PlayerCombat _playerCombat;
+    [SerializeField] private AudioManager _audioManager;
 
     [Header("Optional Config References")]
     [SerializeField] private ProgressionConfigSO _progressionConfig;
@@ -52,6 +55,12 @@ public class GameHUDController : MonoBehaviour
 
     [Header("HUD Timings")]
     [SerializeField] private float _intersectionWarningDuration = 3.0f;
+    [SerializeField] private float _damageFlashDuration = 0.25f;
+    [SerializeField] private float _moneyDeltaDuration = 0.8f;
+
+    // Contenedores de HUD en partida
+    private VisualElement _topBar;
+    private VisualElement _abilitiesContainer;
 
     // Elementos visuales cacheados del árbol UXML
     private VisualElement _healthPanel;
@@ -61,6 +70,7 @@ public class GameHUDController : MonoBehaviour
     private Label _phaseLabel;
     private Label _progressPercentLabel;
     private Label _moneyLabel;
+    private Label _moneyDeltaLabel;
     private VisualElement _progressBarFill;
 
     private VisualElement _intersectionWarningBanner;
@@ -74,8 +84,25 @@ public class GameHUDController : MonoBehaviour
     private Label _shootStatusLabel;
     private VisualElement _shootBarFill;
 
+    private VisualElement _damageFlashOverlay;
+
+    // Overlays de Menú Principal y Pausa
+    private VisualElement _mainMenuOverlay;
+    private Button _playButton;
+    private Slider _menuVolumeSlider;
+    private Label _menuVolumeValueLabel;
+
+    private VisualElement _pauseOverlay;
+    private Button _resumeButton;
+    private Button _pauseCloseButton;
+    private Button _pauseRestartButton;
+    private Slider _pauseVolumeSlider;
+    private Label _pauseVolumeValueLabel;
+
+    // Paneles de Progresión y Game Over
     private VisualElement _level2Panel;
     private Button _continueFreeButton;
+    private Button _level2CloseButton;
     private Button _restartLevel1Button;
 
     private VisualElement _gameOverOverlay;
@@ -83,9 +110,14 @@ public class GameHUDController : MonoBehaviour
     private Button _retryButton;
 
     private float _intersectionWarningTimer;
+    private float _damageFlashTimer;
+    private float _moneyDeltaTimer;
+    private int _lastKnownHealth = -1;
+    private int _lastKnownMoney;
     private float _brakeActiveRemaining;
     private float _brakeCooldownTotal;
     private bool _isSubscribed;
+    private bool _callbacksBound;
 
     private void Awake()
     {
@@ -110,12 +142,14 @@ public class GameHUDController : MonoBehaviour
     private void OnDisable()
     {
         UnsubscribeEvents();
-        UnbindButtonCallbacks();
+        UnbindInteractiveCallbacks();
     }
 
     private void Update()
     {
         UpdateIntersectionWarningPulse();
+        UpdateDamageFlash();
+        UpdateMoneyDeltaAnimation();
         UpdateActiveBrakeBar();
     }
 
@@ -145,6 +179,11 @@ public class GameHUDController : MonoBehaviour
         {
             _playerCombat = FindFirstObjectByType<PlayerCombat>();
         }
+
+        if (_audioManager == null)
+        {
+            _audioManager = FindFirstObjectByType<AudioManager>();
+        }
     }
 
     private void BindVisualElements()
@@ -160,6 +199,11 @@ public class GameHUDController : MonoBehaviour
             return;
         }
 
+        UnbindInteractiveCallbacks();
+
+        _topBar = root.Q<VisualElement>("top-bar");
+        _abilitiesContainer = root.Q<VisualElement>("abilities-container");
+
         _healthPanel = root.Q<VisualElement>("health-panel");
         _healthValueLabel = root.Q<Label>("health-value-label");
         _healthSlots[0] = root.Q<VisualElement>("health-slot-0");
@@ -169,6 +213,7 @@ public class GameHUDController : MonoBehaviour
         _phaseLabel = root.Q<Label>("phase-label");
         _progressPercentLabel = root.Q<Label>("progress-percent-label");
         _moneyLabel = root.Q<Label>("money-label");
+        _moneyDeltaLabel = root.Q<Label>("money-delta-label");
         _progressBarFill = root.Q<VisualElement>("progress-bar-fill");
 
         _intersectionWarningBanner = root.Q<VisualElement>("intersection-warning-banner");
@@ -182,19 +227,67 @@ public class GameHUDController : MonoBehaviour
         _shootStatusLabel = root.Q<Label>("shoot-status-label");
         _shootBarFill = root.Q<VisualElement>("shoot-bar-fill");
 
+        _damageFlashOverlay = root.Q<VisualElement>("damage-flash");
+
+        _mainMenuOverlay = root.Q<VisualElement>("main-menu-overlay");
+        _playButton = root.Q<Button>("btn-play");
+        _menuVolumeSlider = root.Q<Slider>("menu-volume-slider");
+        _menuVolumeValueLabel = root.Q<Label>("menu-volume-value");
+
+        _pauseOverlay = root.Q<VisualElement>("pause-overlay");
+        _resumeButton = root.Q<Button>("btn-resume");
+        _pauseCloseButton = root.Q<Button>("btn-pause-close");
+        _pauseRestartButton = root.Q<Button>("btn-pause-restart");
+        _pauseVolumeSlider = root.Q<Slider>("pause-volume-slider");
+        _pauseVolumeValueLabel = root.Q<Label>("pause-volume-value");
+
         _level2Panel = root.Q<VisualElement>("level2-panel");
         _continueFreeButton = root.Q<Button>("btn-continue-free");
+        _level2CloseButton = root.Q<Button>("btn-level2-close");
         _restartLevel1Button = root.Q<Button>("btn-restart-level1");
 
         _gameOverOverlay = root.Q<VisualElement>("game-over-overlay");
         _gameOverMoneyLabel = root.Q<Label>("game-over-money-label");
         _retryButton = root.Q<Button>("btn-retry");
 
-        UnbindButtonCallbacks();
+        if (_playButton != null)
+        {
+            _playButton.clicked += HandlePlayClicked;
+        }
+
+        if (_resumeButton != null)
+        {
+            _resumeButton.clicked += HandleResumeClicked;
+        }
+
+        if (_pauseCloseButton != null)
+        {
+            _pauseCloseButton.clicked += HandleResumeClicked;
+        }
+
+        if (_pauseRestartButton != null)
+        {
+            _pauseRestartButton.clicked += HandleRestartClicked;
+        }
+
+        if (_menuVolumeSlider != null)
+        {
+            _menuVolumeSlider.RegisterValueChangedCallback(HandleVolumeSliderChanged);
+        }
+
+        if (_pauseVolumeSlider != null)
+        {
+            _pauseVolumeSlider.RegisterValueChangedCallback(HandleVolumeSliderChanged);
+        }
 
         if (_continueFreeButton != null)
         {
             _continueFreeButton.clicked += HandleContinueFreeClicked;
+        }
+
+        if (_level2CloseButton != null)
+        {
+            _level2CloseButton.clicked += HandleContinueFreeClicked;
         }
 
         if (_restartLevel1Button != null)
@@ -206,13 +299,55 @@ public class GameHUDController : MonoBehaviour
         {
             _retryButton.clicked += HandleRestartClicked;
         }
+
+        _callbacksBound = true;
     }
 
-    private void UnbindButtonCallbacks()
+    private void UnbindInteractiveCallbacks()
     {
+        if (!_callbacksBound)
+        {
+            return;
+        }
+
+        if (_playButton != null)
+        {
+            _playButton.clicked -= HandlePlayClicked;
+        }
+
+        if (_resumeButton != null)
+        {
+            _resumeButton.clicked -= HandleResumeClicked;
+        }
+
+        if (_pauseCloseButton != null)
+        {
+            _pauseCloseButton.clicked -= HandleResumeClicked;
+        }
+
+        if (_pauseRestartButton != null)
+        {
+            _pauseRestartButton.clicked -= HandleRestartClicked;
+        }
+
+        if (_menuVolumeSlider != null)
+        {
+            _menuVolumeSlider.UnregisterValueChangedCallback(HandleVolumeSliderChanged);
+        }
+
+        if (_pauseVolumeSlider != null)
+        {
+            _pauseVolumeSlider.UnregisterValueChangedCallback(HandleVolumeSliderChanged);
+        }
+
         if (_continueFreeButton != null)
         {
             _continueFreeButton.clicked -= HandleContinueFreeClicked;
+        }
+
+        if (_level2CloseButton != null)
+        {
+            _level2CloseButton.clicked -= HandleContinueFreeClicked;
         }
 
         if (_restartLevel1Button != null)
@@ -224,6 +359,8 @@ public class GameHUDController : MonoBehaviour
         {
             _retryButton.clicked -= HandleRestartClicked;
         }
+
+        _callbacksBound = false;
     }
 
     private void SubscribeEvents()
@@ -235,6 +372,8 @@ public class GameHUDController : MonoBehaviour
 
         if (_gameManager != null)
         {
+            _gameManager.OnGameStarted += HandleGameStarted;
+            _gameManager.OnPauseStateChanged += HandlePauseStateChanged;
             _gameManager.OnMoneyChanged += HandleMoneyChanged;
             _gameManager.OnPhaseChanged += HandlePhaseChanged;
             _gameManager.OnGameOver += HandleGameOver;
@@ -269,6 +408,8 @@ public class GameHUDController : MonoBehaviour
 
         if (_gameManager != null)
         {
+            _gameManager.OnGameStarted -= HandleGameStarted;
+            _gameManager.OnPauseStateChanged -= HandlePauseStateChanged;
             _gameManager.OnMoneyChanged -= HandleMoneyChanged;
             _gameManager.OnPhaseChanged -= HandlePhaseChanged;
             _gameManager.OnGameOver -= HandleGameOver;
@@ -300,10 +441,14 @@ public class GameHUDController : MonoBehaviour
         int currentHealth = _playerHealth != null && _playerHealth.CurrentHealth > 0
             ? _playerHealth.CurrentHealth
             : (_playerHealth != null && _playerHealth.IsDead ? 0 : maxHealth);
+        _lastKnownHealth = currentHealth;
         UpdateHealthView(currentHealth, maxHealth);
+        HideDamageFlash();
 
         int currentMoney = _gameManager != null ? _gameManager.CurrentMoney : 0;
+        _lastKnownMoney = currentMoney;
         UpdateMoneyView(currentMoney);
+        HideMoneyDelta();
 
         GamePhase currentPhase = _gameManager != null ? _gameManager.CurrentPhase : GamePhase.UrbanCenter;
         UpdatePhaseHeader(currentPhase);
@@ -340,35 +485,101 @@ public class GameHUDController : MonoBehaviour
 
         HideIntersectionWarning();
 
-        if (_gameManager != null && _gameManager.IsGameOver)
+        float initialVolume = _audioManager != null ? _audioManager.MasterVolume : 1f;
+        SyncVolumeSliders(initialVolume);
+
+        bool inMainMenu = _gameManager != null && _gameManager.IsInMainMenu;
+        bool isPaused = _gameManager != null && _gameManager.IsPaused;
+        bool isGameOver = _gameManager != null && _gameManager.IsGameOver;
+
+        SetGameplayHudVisible(!inMainMenu);
+
+        if (inMainMenu)
         {
+            _mainMenuOverlay?.RemoveFromClassList(HiddenClass);
+            _pauseOverlay?.AddToClassList(HiddenClass);
+            _gameOverOverlay?.AddToClassList(HiddenClass);
+            _level2Panel?.AddToClassList(HiddenClass);
+            return;
+        }
+
+        _mainMenuOverlay?.AddToClassList(HiddenClass);
+
+        if (isGameOver)
+        {
+            _pauseOverlay?.AddToClassList(HiddenClass);
             HandleGameOver();
+            return;
+        }
+
+        _gameOverOverlay?.AddToClassList(HiddenClass);
+
+        if (isPaused)
+        {
+            _pauseOverlay?.RemoveFromClassList(HiddenClass);
         }
         else
         {
-            _gameOverOverlay?.AddToClassList(HiddenClass);
+            _pauseOverlay?.AddToClassList(HiddenClass);
+        }
 
-            if (currentPhase == GamePhase.ResidentialCondos)
-            {
-                _level2Panel?.RemoveFromClassList(HiddenClass);
-            }
-            else
-            {
-                _level2Panel?.AddToClassList(HiddenClass);
-            }
+        if (currentPhase == GamePhase.ResidentialCondos)
+        {
+            _level2Panel?.RemoveFromClassList(HiddenClass);
+        }
+        else
+        {
+            _level2Panel?.AddToClassList(HiddenClass);
         }
     }
 
     // --- Manejadores de Eventos ---
 
+    private void HandleGameStarted()
+    {
+        _mainMenuOverlay?.AddToClassList(HiddenClass);
+        _pauseOverlay?.AddToClassList(HiddenClass);
+        SetGameplayHudVisible(true);
+    }
+
+    private void HandlePauseStateChanged(bool isPaused)
+    {
+        if (isPaused)
+        {
+            float currentVolume = _audioManager != null ? _audioManager.MasterVolume : 1f;
+            SyncVolumeSliders(currentVolume);
+            _pauseOverlay?.RemoveFromClassList(HiddenClass);
+        }
+        else
+        {
+            _pauseOverlay?.AddToClassList(HiddenClass);
+        }
+    }
+
     private void HandleHealthChanged(int currentHealth, int maxHealth)
     {
+        bool healthDecreased = _lastKnownHealth >= 0 && currentHealth < _lastKnownHealth;
+        _lastKnownHealth = currentHealth;
+
+        if (healthDecreased)
+        {
+            TriggerDamageFlash();
+        }
+
         UpdateHealthView(currentHealth, maxHealth);
     }
 
     private void HandleMoneyChanged(int currentMoney)
     {
+        int delta = currentMoney - _lastKnownMoney;
+        _lastKnownMoney = currentMoney;
+
         UpdateMoneyView(currentMoney);
+
+        if (delta != 0)
+        {
+            TriggerMoneyDelta(delta);
+        }
     }
 
     private void HandlePhaseChanged(GamePhase newPhase)
@@ -384,6 +595,8 @@ public class GameHUDController : MonoBehaviour
     private void HandleGameOver()
     {
         HideIntersectionWarning();
+        _mainMenuOverlay?.AddToClassList(HiddenClass);
+        _pauseOverlay?.AddToClassList(HiddenClass);
         _level2Panel?.AddToClassList(HiddenClass);
 
         int finalMoney = _gameManager != null ? _gameManager.CurrentMoney : 0;
@@ -507,7 +720,46 @@ public class GameHUDController : MonoBehaviour
         }
     }
 
-    // --- Botones Interactivos ---
+    // --- Botones y Controles Interactivos ---
+
+    private void HandlePlayClicked()
+    {
+        _gameManager?.StartGame();
+    }
+
+    private void HandleResumeClicked()
+    {
+        if (_gameManager != null && _gameManager.IsPaused)
+        {
+            _gameManager.TogglePause();
+        }
+    }
+
+    private void HandleVolumeSliderChanged(ChangeEvent<float> evt)
+    {
+        float clampedVolume = Mathf.Clamp01(evt.newValue);
+        _audioManager?.SetMasterVolume(clampedVolume);
+        SyncVolumeSliders(clampedVolume);
+    }
+
+    private void SyncVolumeSliders(float volume)
+    {
+        float clamped = Mathf.Clamp01(volume);
+        string percentText = $"{Mathf.RoundToInt(clamped * 100f)}%";
+
+        _menuVolumeSlider?.SetValueWithoutNotify(clamped);
+        _pauseVolumeSlider?.SetValueWithoutNotify(clamped);
+
+        if (_menuVolumeValueLabel != null)
+        {
+            _menuVolumeValueLabel.text = percentText;
+        }
+
+        if (_pauseVolumeValueLabel != null)
+        {
+            _pauseVolumeValueLabel.text = percentText;
+        }
+    }
 
     private void HandleContinueFreeClicked()
     {
@@ -526,6 +778,20 @@ public class GameHUDController : MonoBehaviour
     }
 
     // --- Actualización Visual ---
+
+    private void SetGameplayHudVisible(bool visible)
+    {
+        if (visible)
+        {
+            _topBar?.RemoveFromClassList(HiddenClass);
+            _abilitiesContainer?.RemoveFromClassList(HiddenClass);
+        }
+        else
+        {
+            _topBar?.AddToClassList(HiddenClass);
+            _abilitiesContainer?.AddToClassList(HiddenClass);
+        }
+    }
 
     private void UpdateHealthView(int currentHealth, int maxHealth)
     {
@@ -613,6 +879,60 @@ public class GameHUDController : MonoBehaviour
         }
     }
 
+    private void TriggerMoneyDelta(int delta)
+    {
+        if (_moneyDeltaLabel == null)
+        {
+            return;
+        }
+
+        _moneyDeltaTimer = Mathf.Max(0.1f, _moneyDeltaDuration);
+        _moneyDeltaLabel.text = delta > 0
+            ? $"+{FormatClp(delta)}"
+            : $"-{FormatClp(-delta)}";
+
+        _moneyDeltaLabel.RemoveFromClassList(MoneyDeltaPositiveClass);
+        _moneyDeltaLabel.RemoveFromClassList(MoneyDeltaNegativeClass);
+        _moneyDeltaLabel.AddToClassList(delta > 0 ? MoneyDeltaPositiveClass : MoneyDeltaNegativeClass);
+
+        _moneyDeltaLabel.RemoveFromClassList(HiddenClass);
+        _moneyDeltaLabel.style.opacity = 1f;
+        _moneyDeltaLabel.style.translate = new Translate(0f, 0f, 0f);
+    }
+
+    private void UpdateMoneyDeltaAnimation()
+    {
+        if (_moneyDeltaTimer <= 0f || _moneyDeltaLabel == null)
+        {
+            return;
+        }
+
+        _moneyDeltaTimer -= Time.deltaTime;
+        if (_moneyDeltaTimer <= 0f)
+        {
+            HideMoneyDelta();
+            return;
+        }
+
+        float duration = Mathf.Max(0.1f, _moneyDeltaDuration);
+        float normalizedRemaining = Mathf.Clamp01(_moneyDeltaTimer / duration);
+        float elapsedProgress = 1f - normalizedRemaining;
+
+        _moneyDeltaLabel.style.opacity = normalizedRemaining;
+        _moneyDeltaLabel.style.translate = new Translate(0f, -12f * elapsedProgress, 0f);
+    }
+
+    private void HideMoneyDelta()
+    {
+        _moneyDeltaTimer = 0f;
+        if (_moneyDeltaLabel != null)
+        {
+            _moneyDeltaLabel.style.opacity = 0f;
+            _moneyDeltaLabel.style.translate = new Translate(0f, 0f, 0f);
+            _moneyDeltaLabel.AddToClassList(HiddenClass);
+        }
+    }
+
     private void UpdatePhaseHeader(GamePhase phase)
     {
         if (_phaseLabel == null)
@@ -654,6 +974,46 @@ public class GameHUDController : MonoBehaviour
             _intersectionWarningBanner.AddToClassList(HiddenClass);
             _intersectionWarningBanner.style.opacity = 1f;
             _intersectionWarningBanner.style.scale = new Scale(Vector2.one);
+        }
+    }
+
+    private void TriggerDamageFlash()
+    {
+        if (_damageFlashOverlay == null)
+        {
+            return;
+        }
+
+        _damageFlashTimer = Mathf.Max(0.01f, _damageFlashDuration);
+        _damageFlashOverlay.RemoveFromClassList(HiddenClass);
+        _damageFlashOverlay.style.opacity = 1f;
+    }
+
+    private void UpdateDamageFlash()
+    {
+        if (_damageFlashTimer <= 0f || _damageFlashOverlay == null)
+        {
+            return;
+        }
+
+        _damageFlashTimer -= Time.deltaTime;
+        if (_damageFlashTimer <= 0f)
+        {
+            HideDamageFlash();
+            return;
+        }
+
+        float normalizedRemaining = Mathf.Clamp01(_damageFlashTimer / Mathf.Max(0.01f, _damageFlashDuration));
+        _damageFlashOverlay.style.opacity = normalizedRemaining;
+    }
+
+    private void HideDamageFlash()
+    {
+        _damageFlashTimer = 0f;
+        if (_damageFlashOverlay != null)
+        {
+            _damageFlashOverlay.style.opacity = 0f;
+            _damageFlashOverlay.AddToClassList(HiddenClass);
         }
     }
 

@@ -753,4 +753,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MoneyCollectible
   _value: 20000
   _isDeadlyTrap: 1
-  _trapDamage: 3
+  _trapDamage: 1

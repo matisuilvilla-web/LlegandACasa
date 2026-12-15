@@ -1,5 +1,6 @@
 /* =========================================================
-   GameHUD.uss — Interfaz Arcade UI Toolkit (1920x1080)
+   GameHUD.uss — Reskin Kenney UI Pack (Gris Metálico / Rojo / Azul)
+   100 % UI Toolkit (1920x1080) con sprites 9-slice en Assets/UI/Sprites/
    ========================================================= */
 
 .hud-root {
@@ -16,7 +17,9 @@
     display: none;
 }
 
-/* --- Barra Superior (Salud Izquierda / Dinero Derecha) --- */
+/* =========================================================
+   HUD EN PARTIDA — BARRA SUPERIOR (SALUD Y DINERO)
+   ========================================================= */
 .top-bar {
     position: absolute;
     left: 28px;
@@ -28,43 +31,85 @@
 }
 
 .hud-card {
-    background-color: rgba(11, 15, 24, 0.88);
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.2);
-    border-radius: 12px;
-    padding-top: 12px;
-    padding-bottom: 14px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_red.png");
+    -unity-slice-left: 38;
+    -unity-slice-right: 38;
+    -unity-slice-top: 38;
+    -unity-slice-bottom: 38;
+    -unity-slice-scale: 0.55px;
+    border-width: 0;
+    padding-top: 14px;
+    padding-bottom: 16px;
     padding-left: 18px;
-    padding-right: 18px;
+    padding-right: 20px;
+}
+
+.hud-card-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.hud-card-content {
+    flex-grow: 1;
+}
+
+.status-round-badge {
+    width: 54px;
+    height: 54px;
+    margin-right: 14px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/round_grey_detailed_red.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.status-badge-glyph {
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.status-badge-glyph--red {
+    color: rgb(168, 34, 34);
+}
+
+.status-badge-glyph--blue {
+    font-size: 24px;
+    color: rgb(26, 90, 152);
 }
 
 /* --- Top-Left: Salud del Motor --- */
 .health-panel {
-    min-width: 300px;
-    border-left-width: 5px;
-    border-left-color: rgb(34, 229, 116);
+    min-width: 368px;
 }
 
 .health-panel--medium {
-    border-left-color: rgb(255, 200, 44);
+    -unity-background-image-tint-color: rgb(255, 240, 224);
 }
 
 .health-panel--low {
-    border-left-color: rgb(255, 59, 78);
+    -unity-background-image-tint-color: rgb(255, 214, 214);
 }
 
 .panel-header-row {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .panel-eyebrow {
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: bold;
     letter-spacing: 2px;
-    color: rgb(186, 199, 219);
+    color: rgb(222, 232, 244);
     margin: 0;
     padding: 0;
 }
@@ -73,6 +118,7 @@
     font-size: 18px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
     margin: 0;
     padding: 0;
 }
@@ -80,13 +126,30 @@
 .health-slots-row {
     flex-direction: row;
     align-items: center;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_dark.png");
+    -unity-slice-left: 16;
+    -unity-slice-right: 16;
+    -unity-slice-top: 16;
+    -unity-slice-bottom: 16;
+    -unity-slice-scale: 0.45px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
 }
 
 .health-slot {
     width: 82px;
-    height: 24px;
-    border-radius: 5px;
-    border-width: 2px;
+    height: 22px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/progress_red_small.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.5px;
+    border-width: 0;
     margin-right: 8px;
 }
 
@@ -95,37 +158,35 @@
 }
 
 .health-slot--high {
-    background-color: rgb(34, 229, 116);
-    border-color: rgb(135, 255, 184);
+    background-image: url("project://database/Assets/UI/Sprites/progress_red_small.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
 .health-slot--medium {
-    background-color: rgb(255, 200, 44);
-    border-color: rgb(255, 232, 140);
+    background-image: url("project://database/Assets/UI/Sprites/progress_red_small.png");
+    -unity-background-image-tint-color: rgb(255, 212, 172);
 }
 
 .health-slot--low {
-    background-color: rgb(255, 59, 78);
-    border-color: rgb(255, 140, 152);
+    background-image: url("project://database/Assets/UI/Sprites/progress_red_small.png");
+    -unity-background-image-tint-color: rgb(255, 168, 168);
 }
 
 .health-slot--empty {
-    background-color: rgb(34, 40, 52);
-    border-color: rgb(62, 72, 92);
+    background-image: url("project://database/Assets/UI/Sprites/progress_transparent_small.png");
+    -unity-background-image-tint-color: rgba(110, 124, 142, 0.45);
 }
 
 /* --- Top-Right: Dinero y Progreso --- */
 .money-panel {
-    min-width: 410px;
-    border-right-width: 5px;
-    border-right-color: rgb(255, 212, 0);
+    min-width: 472px;
 }
 
 .phase-label {
     font-size: 13px;
     -unity-font-style: bold;
     letter-spacing: 1.5px;
-    color: rgb(110, 218, 255);
+    color: rgb(146, 214, 255);
     margin: 0;
     padding: 0;
 }
@@ -133,81 +194,132 @@
 .progress-percent-label {
     font-size: 15px;
     -unity-font-style: bold;
-    color: rgb(255, 224, 102);
+    color: rgb(255, 255, 255);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
     margin: 0;
     padding: 0;
 }
 
+.money-value-row {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 2px;
+    margin-bottom: 8px;
+}
+
+.money-delta-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    margin-right: 12px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-radius: 5px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.money-delta--positive {
+    color: rgb(164, 232, 255);
+    background-color: rgba(24, 72, 118, 0.88);
+}
+
+.money-delta--negative {
+    color: rgb(255, 198, 198);
+    background-color: rgba(146, 30, 34, 0.9);
+}
+
 .money-label {
-    font-size: 28px;
+    font-size: 27px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-right;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
-    margin-top: 2px;
-    margin-bottom: 10px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+    margin: 0;
     padding: 0;
 }
 
 .progress-bar-track {
     width: 100%;
-    height: 14px;
-    background-color: rgb(24, 30, 44);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.2);
-    border-radius: 7px;
+    height: 22px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/progress_transparent_small.png");
+    -unity-background-image-tint-color: rgba(44, 54, 68, 0.88);
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.55px;
+    padding: 3px;
     overflow: hidden;
 }
 
 .progress-bar-fill {
     height: 100%;
     width: 0%;
-    background-color: rgb(34, 229, 116);
-    border-radius: 6px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/progress_blue_small.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.45px;
 }
 
 .progress-bar-fill--complete {
-    background-color: rgb(255, 212, 0);
+    background-image: url("project://database/Assets/UI/Sprites/progress_red_small.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
-/* --- Top-Center: Alerta de Intersección --- */
+/* =========================================================
+   TOP-CENTER: ALERTA DE INTERSECCIÓN (BANNER GRIS/ROJO)
+   ========================================================= */
 .intersection-warning-banner {
     position: absolute;
-    top: 24px;
+    top: 22px;
     align-self: center;
-    background-color: rgb(255, 212, 0);
-    border-width: 4px;
-    border-color: rgb(14, 16, 22);
-    border-radius: 10px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    padding-left: 28px;
-    padding-right: 28px;
+    min-width: 560px;
+    min-height: 86px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/banner_modern.png");
+    -unity-slice-left: 206;
+    -unity-slice-right: 206;
+    -unity-slice-top: 28;
+    -unity-slice-bottom: 28;
+    -unity-slice-scale: 0.75px;
+    border-width: 0;
+    padding-top: 16px;
+    padding-bottom: 16px;
+    padding-left: 44px;
+    padding-right: 44px;
     align-items: center;
     justify-content: center;
 }
 
 .intersection-warning-title {
-    font-size: 24px;
+    font-size: 22px;
     -unity-font-style: bold;
-    letter-spacing: 1px;
-    color: rgb(14, 16, 22);
+    letter-spacing: 1.4px;
+    color: rgb(24, 30, 42);
     -unity-text-align: middle-center;
     margin: 0;
     padding: 0;
 }
 
 .intersection-warning-sub {
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: bold;
-    letter-spacing: 1.5px;
-    color: rgb(28, 32, 42);
+    letter-spacing: 1.8px;
+    color: rgb(152, 32, 32);
     -unity-text-align: middle-center;
     margin-top: 3px;
     padding: 0;
 }
 
-/* --- Bottom-Right: Tarjetas de Habilidades --- */
+/* =========================================================
+   BOTTOM-RIGHT: HABILIDADES (9-PATCH GRIS/ROJO + HEXÁGONO)
+   ========================================================= */
 .abilities-container {
     position: absolute;
     right: 28px;
@@ -217,169 +329,569 @@
 }
 
 .ability-card {
-    background-color: rgba(11, 15, 24, 0.9);
-    border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.22);
-    border-top-width: 4px;
-    border-top-color: rgb(34, 229, 116);
-    border-radius: 12px;
-    padding-top: 12px;
-    padding-bottom: 12px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_red.png");
+    -unity-slice-left: 38;
+    -unity-slice-right: 38;
+    -unity-slice-top: 38;
+    -unity-slice-bottom: 38;
+    -unity-slice-scale: 0.52px;
+    border-width: 0;
+    padding-top: 14px;
+    padding-bottom: 14px;
     padding-left: 16px;
-    padding-right: 16px;
+    padding-right: 18px;
 }
 
 .brake-card {
-    width: 230px;
+    width: 284px;
     margin-right: 14px;
 }
 
 .shoot-card {
-    width: 205px;
+    width: 260px;
+}
+
+.ability-card-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.ability-hex-badge {
+    width: 44px;
+    height: 58px;
+    margin-right: 12px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/hexagon_grey_red.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ability-badge-glyph {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(28, 42, 58);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.ability-card-content {
+    flex-grow: 1;
 }
 
 .ability-card--ready {
-    border-top-color: rgb(34, 229, 116);
-    border-color: rgba(34, 229, 116, 0.45);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
 .ability-card--active {
-    border-top-color: rgb(0, 224, 255);
-    border-color: rgba(0, 224, 255, 0.85);
-    background-color: rgba(8, 28, 44, 0.94);
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_blue.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
 .ability-card--cooldown {
-    border-top-color: rgb(255, 176, 32);
-    border-color: rgba(255, 176, 32, 0.4);
+    -unity-background-image-tint-color: rgb(216, 210, 216);
 }
 
 .ability-header-row {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
 .ability-title {
-    font-size: 15px;
+    font-size: 14px;
     -unity-font-style: bold;
     letter-spacing: 1.5px;
-    color: rgb(225, 232, 244);
+    color: rgb(232, 238, 246);
     margin: 0;
     padding: 0;
 }
 
 .keycap-badge {
-    font-size: 12px;
+    font-size: 11px;
     -unity-font-style: bold;
-    color: rgb(255, 255, 255);
-    background-color: rgba(255, 255, 255, 0.14);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.3);
-    border-radius: 5px;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    padding-left: 7px;
-    padding-right: 7px;
+    color: rgb(24, 34, 48);
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_grey.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.35px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    padding-left: 8px;
+    padding-right: 8px;
     margin: 0;
 }
 
 .ability-status-label {
-    font-size: 22px;
+    font-size: 20px;
     -unity-font-style: bold;
     letter-spacing: 1px;
-    margin-bottom: 8px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    margin-bottom: 6px;
     padding: 0;
 }
 
 .ability-status--ready {
-    color: rgb(34, 229, 116);
+    color: rgb(124, 206, 255);
 }
 
 .ability-status--active {
-    color: rgb(0, 229, 255);
+    color: rgb(255, 255, 255);
 }
 
 .ability-status--cooldown {
-    color: rgb(255, 188, 56);
+    color: rgb(255, 134, 128);
 }
 
 .ability-bar-track {
     width: 100%;
-    height: 10px;
-    background-color: rgb(24, 30, 44);
-    border-radius: 5px;
+    height: 18px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/progress_transparent_small.png");
+    -unity-background-image-tint-color: rgba(40, 50, 64, 0.9);
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.45px;
+    padding: 2px;
     overflow: hidden;
 }
 
 .ability-bar-fill {
     height: 100%;
     width: 100%;
-    border-radius: 5px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/progress_blue_small.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.4px;
 }
 
 .ability-bar-fill--ready {
-    background-color: rgb(34, 229, 116);
+    background-image: url("project://database/Assets/UI/Sprites/progress_blue_small.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
 }
 
 .ability-bar-fill--active {
-    background-color: rgb(0, 224, 255);
+    background-image: url("project://database/Assets/UI/Sprites/progress_blue_small.png");
+    -unity-background-image-tint-color: rgb(210, 245, 255);
 }
 
 .ability-bar-fill--cooldown {
-    background-color: rgb(255, 176, 32);
+    background-image: url("project://database/Assets/UI/Sprites/progress_red_small.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+/* --- Overlay Destello Rojo de Daño --- */
+.damage-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(235, 36, 48, 0.28);
+    border-width: 18px;
+    border-color: rgba(235, 36, 48, 0.78);
+    opacity: 0;
+}
+
+/* =========================================================
+   VENTANAS MODALES ESTILO KENNEY "WARNING"
+   Fondo gris metálico oscuro + cabecera con franjas diagonales
+   + cuerpo interior gris claro + botones borde azul / rojo
+   ========================================================= */
+.modal-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-card {
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_blue.png");
+    -unity-slice-left: 38;
+    -unity-slice-right: 38;
+    -unity-slice-top: 38;
+    -unity-slice-bottom: 38;
+    -unity-slice-scale: 0.7px;
+    padding-top: 22px;
+    padding-bottom: 28px;
+    padding-left: 30px;
+    padding-right: 30px;
+    align-items: stretch;
+    overflow: visible;
+}
+
+.modal-close-button {
+    position: absolute;
+    top: -10px;
+    right: 26px;
+    width: 58px;
+    height: 30px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_red_close.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+    transition-property: scale;
+    transition-duration: 0.1s;
+}
+
+.modal-close-button:hover {
+    scale: 1.06 1.06;
+}
+
+.modal-close-button:active {
+    scale: 0.96 0.96;
+}
+
+.modal-close-decor {
+    position: absolute;
+    top: -10px;
+    right: 26px;
+    width: 58px;
+    height: 30px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_red_close.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.modal-header-bar {
+    width: 100%;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/pattern_diagonal_grey_large.png");
+    background-repeat: repeat;
+    background-size: 64px 64px;
+    -unity-background-image-tint-color: rgba(114, 128, 144, 0.88);
+    border-radius: 6px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+    padding-left: 22px;
+    padding-right: 22px;
+    margin-bottom: 18px;
+    align-items: center;
+}
+
+.modal-header-bar--danger {
+    background-color: transparent;
+    -unity-background-image-tint-color: rgba(168, 92, 96, 0.9);
+}
+
+.modal-inner-body {
+    width: 100%;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey.png");
+    -unity-slice-left: 18;
+    -unity-slice-right: 18;
+    -unity-slice-top: 18;
+    -unity-slice-bottom: 18;
+    -unity-slice-scale: 0.65px;
+    padding-top: 20px;
+    padding-bottom: 20px;
+    padding-left: 24px;
+    padding-right: 24px;
+    margin-bottom: 22px;
+    align-items: center;
+}
+
+/* --- Overlay Menú Principal --- */
+.main-menu-overlay {
+    background-color: rgba(10, 14, 22, 0.56);
+}
+
+.main-menu-card {
+    width: 760px;
+}
+
+.menu-eyebrow-badge {
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 2.5px;
+    color: rgb(255, 255, 255);
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_red.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.4px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 18px;
+    padding-right: 18px;
+    margin-bottom: 10px;
+}
+
+.main-menu-title {
+    font-size: 48px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    text-shadow: 0 3px 8px rgba(12, 18, 28, 0.85);
+    margin-bottom: 4px;
+    padding: 0;
+}
+
+.main-menu-subtitle {
+    font-size: 20px;
+    -unity-font-style: bold;
+    letter-spacing: 1.5px;
+    color: rgb(138, 206, 255);
+    -unity-text-align: middle-center;
+    text-shadow: 0 1px 4px rgba(10, 16, 24, 0.75);
+    margin: 0;
+    padding: 0;
+}
+
+.menu-play-button {
+    min-width: 300px;
+    font-size: 22px;
+    letter-spacing: 3px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+    margin-right: 0;
+}
+
+/* --- Control de Volumen (Track gris metálico + Handle rojo) --- */
+.volume-control-box {
+    width: 100%;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_dark.png");
+    -unity-slice-left: 30;
+    -unity-slice-right: 30;
+    -unity-slice-top: 30;
+    -unity-slice-bottom: 30;
+    -unity-slice-scale: 0.45px;
+    padding-top: 14px;
+    padding-bottom: 16px;
+    padding-left: 20px;
+    padding-right: 20px;
+    margin-bottom: 16px;
+}
+
+.volume-control-box--compact {
+    margin-bottom: 0;
+}
+
+.volume-header-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.volume-label {
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1.8px;
+    color: rgb(228, 236, 246);
+    margin: 0;
+    padding: 0;
+}
+
+.volume-value-label {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: rgb(138, 208, 255);
+    margin: 0;
+    padding: 0;
+}
+
+.volume-slider {
+    width: 100%;
+    height: 30px;
+    margin: 0;
+}
+
+.volume-slider #unity-drag-container {
+    min-height: 30px;
+    justify-content: center;
+}
+
+.volume-slider #unity-tracker {
+    height: 16px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_grey.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.45px;
+    border-width: 0;
+    margin-top: -8px;
+}
+
+.volume-slider #unity-dragger {
+    width: 22px;
+    height: 30px;
+    margin-top: -15px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/scrollbar_future_red_small.png");
+    -unity-slice-left: 12;
+    -unity-slice-right: 12;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.5px;
+    border-width: 0;
+}
+
+/* --- Guía Compacta de Controles --- */
+.controls-guide-box {
+    width: 100%;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts.png");
+    -unity-slice-left: 26;
+    -unity-slice-right: 26;
+    -unity-slice-top: 26;
+    -unity-slice-bottom: 26;
+    -unity-slice-scale: 0.45px;
+    padding-top: 12px;
+    padding-bottom: 14px;
+    padding-left: 20px;
+    padding-right: 20px;
+    align-items: center;
+}
+
+.controls-guide-title {
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 2.2px;
+    color: rgb(156, 36, 36);
+    margin-bottom: 5px;
+    padding: 0;
+}
+
+.controls-guide-text {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(28, 38, 52);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+}
+
+/* --- Overlay Pausa (Esc) --- */
+.pause-overlay {
+    background-color: rgba(10, 14, 22, 0.72);
+}
+
+.pause-card {
+    width: 600px;
+}
+
+.pause-badge {
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: rgb(255, 255, 255);
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_red.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-bottom: 8px;
+}
+
+.pause-title {
+    font-size: 38px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    text-shadow: 0 3px 6px rgba(10, 14, 22, 0.8);
+    margin: 0;
+    padding: 0;
 }
 
 /* --- Panel Nivel 2 (En Desarrollo) --- */
 .level2-panel {
     position: absolute;
-    top: 124px;
+    top: 118px;
     align-self: center;
     width: 780px;
-    background-color: rgba(10, 16, 28, 0.94);
-    border-width: 2px;
-    border-color: rgba(255, 212, 0, 0.75);
-    border-top-width: 6px;
-    border-top-color: rgb(255, 212, 0);
-    border-radius: 16px;
-    padding-top: 24px;
-    padding-bottom: 24px;
-    padding-left: 32px;
-    padding-right: 32px;
-    align-items: center;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_blue.png");
+    -unity-slice-left: 38;
+    -unity-slice-right: 38;
+    -unity-slice-top: 38;
+    -unity-slice-bottom: 38;
+    -unity-slice-scale: 0.7px;
+    padding-top: 22px;
+    padding-bottom: 26px;
+    padding-left: 30px;
+    padding-right: 30px;
+    align-items: stretch;
+    overflow: visible;
 }
 
 .level2-badge {
-    font-size: 13px;
+    font-size: 12px;
     -unity-font-style: bold;
     letter-spacing: 2px;
-    color: rgb(14, 16, 22);
-    background-color: rgb(255, 212, 0);
-    border-radius: 6px;
+    color: rgb(255, 255, 255);
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_red.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.4px;
     padding-top: 4px;
     padding-bottom: 4px;
-    padding-left: 14px;
-    padding-right: 14px;
-    margin-bottom: 12px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-bottom: 8px;
 }
 
 .level2-title {
-    font-size: 26px;
+    font-size: 24px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-center;
+    text-shadow: 0 2px 6px rgba(10, 14, 22, 0.8);
     white-space: normal;
-    margin-bottom: 10px;
+    margin: 0;
     padding: 0;
 }
 
 .level2-subtitle {
     font-size: 16px;
-    color: rgb(194, 206, 224);
+    -unity-font-style: bold;
+    color: rgb(30, 42, 58);
     -unity-text-align: middle-center;
     white-space: normal;
-    margin-bottom: 22px;
+    margin: 0;
     padding: 0;
 }
 
@@ -389,79 +901,78 @@
     align-items: center;
 }
 
-/* --- Overlay Game Over --- */
-.game-over-overlay {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(8, 10, 16, 0.82);
-    align-items: center;
+.modal-buttons-row--single {
     justify-content: center;
 }
 
+/* --- Overlay Game Over --- */
+.game-over-overlay {
+    background-color: rgba(10, 12, 18, 0.82);
+}
+
 .game-over-card {
-    width: 660px;
-    background-color: rgba(16, 18, 28, 0.96);
-    border-width: 2px;
-    border-color: rgba(255, 59, 78, 0.8);
-    border-top-width: 6px;
-    border-top-color: rgb(255, 59, 78);
-    border-radius: 16px;
-    padding-top: 32px;
-    padding-bottom: 32px;
-    padding-left: 36px;
-    padding-right: 36px;
-    align-items: center;
+    width: 680px;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_bolts_red.png");
 }
 
 .game-over-badge {
-    font-size: 13px;
+    font-size: 12px;
     -unity-font-style: bold;
     letter-spacing: 2px;
     color: rgb(255, 255, 255);
-    background-color: rgb(255, 59, 78);
-    border-radius: 6px;
+    background-color: transparent;
+    background-image: url("project://database/Assets/UI/Sprites/button_red.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.4px;
     padding-top: 4px;
     padding-bottom: 4px;
-    padding-left: 14px;
-    padding-right: 14px;
-    margin-bottom: 14px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-bottom: 8px;
 }
 
 .game-over-title {
-    font-size: 32px;
+    font-size: 30px;
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-center;
-    text-shadow: 0 3px 6px rgba(0, 0, 0, 0.85);
-    margin-bottom: 14px;
+    text-shadow: 0 3px 6px rgba(12, 14, 22, 0.85);
+    margin: 0;
     padding: 0;
 }
 
 .game-over-money-label {
     font-size: 22px;
     -unity-font-style: bold;
-    color: rgb(255, 224, 102);
+    color: rgb(26, 38, 54);
     -unity-text-align: middle-center;
-    margin-bottom: 28px;
+    margin: 0;
     padding: 0;
 }
 
-/* --- Botones Arcade --- */
+/* =========================================================
+   BOTONES METÁLICOS KENNEY (BORDE AZUL PRIMARIO / BORDE ROJO SECUNDARIO)
+   ========================================================= */
 .arcade-button {
     font-size: 18px;
     -unity-font-style: bold;
-    letter-spacing: 1px;
-    border-radius: 10px;
-    border-width: 2px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    padding-left: 28px;
-    padding-right: 28px;
-    min-width: 220px;
-    transition-property: background-color, scale;
+    letter-spacing: 1.4px;
+    border-width: 0;
+    background-color: transparent;
+    -unity-slice-left: 26;
+    -unity-slice-right: 26;
+    -unity-slice-top: 26;
+    -unity-slice-bottom: 26;
+    -unity-slice-scale: 0.65px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+    padding-left: 30px;
+    padding-right: 30px;
+    min-width: 230px;
+    transition-property: scale;
     transition-duration: 0.1s;
 }
 
@@ -474,33 +985,39 @@
 }
 
 .arcade-button--primary {
-    background-color: rgb(34, 229, 116);
-    border-color: rgb(140, 255, 190);
-    color: rgb(10, 16, 22);
-    margin-right: 16px;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_blue.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    color: rgb(20, 32, 48);
+    margin-right: 18px;
 }
 
 .arcade-button--primary:hover {
-    background-color: rgb(62, 245, 140);
+    -unity-background-image-tint-color: rgb(232, 246, 255);
 }
 
 .arcade-button--secondary {
-    background-color: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.35);
-    color: rgb(255, 255, 255);
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_red.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    color: rgb(28, 24, 30);
 }
 
 .arcade-button--secondary:hover {
-    background-color: rgba(255, 255, 255, 0.22);
+    -unity-background-image-tint-color: rgb(255, 234, 234);
 }
 
 .arcade-button--danger {
-    background-color: rgb(255, 59, 78);
-    border-color: rgb(255, 145, 156);
-    color: rgb(255, 255, 255);
-    min-width: 260px;
+    background-image: url("project://database/Assets/UI/Sprites/panel_grey_red.png");
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+    color: rgb(142, 24, 28);
+    min-width: 268px;
 }
 
 .arcade-button--danger:hover {
-    background-color: rgb(255, 86, 102);
+    background-image: url("project://database/Assets/UI/Sprites/button_red.png");
+    -unity-slice-left: 14;
+    -unity-slice-right: 14;
+    -unity-slice-top: 14;
+    -unity-slice-bottom: 14;
+    -unity-slice-scale: 0.55px;
+    color: rgb(255, 255, 255);
 }
